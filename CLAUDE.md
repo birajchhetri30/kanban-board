@@ -45,5 +45,9 @@ just ship it.
   early) → 2 RBAC → 3 real-time gateway → 4 frontend → 5 ops readiness.
 - **Per-board RBAC:** `board_members.role` = owner | editor | viewer, enforced on REST
   guards and WebSocket events.
-- Tooling: npm workspaces, Node 22 LTS, GitHub Container Registry, `@dnd-kit`.
+- Tooling: npm workspaces, Node 26 LTS, NestJS 12 (latest), TypeScript 6 everywhere, Vitest everywhere (not Jest), oxlint (not ESLint), ESM modules, GitHub Container Registry, `@dnd-kit`.
+- Monorepo: `packages/api` (Nest CLI generated, trimmed), `packages/client` (Vite
+  generated, trimmed), `packages/shared` (WebSocket event names + payload types used by
+  both sides).
+- Phase 0 work happens on `chore/phase-0-foundations`, branched from `main`.
 - No hard deadline.

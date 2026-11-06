@@ -28,12 +28,13 @@ This is the capstone project for a fullstack course. Features matter less than
 
 | Layer     | Tech |
 | --------- | ---- |
-| Backend   | NestJS 10, `@nestjs/websockets` + Socket.IO, Passport JWT, bcrypt, class-validator |
+| Backend   | NestJS 12, `@nestjs/websockets` + Socket.IO, Passport JWT, bcrypt, class-validator |
 | Database  | PostgreSQL, `knex` (query builder + migrations) |
 | Frontend  | React 19, Vite, TypeScript, TanStack React Query, React Router, `socket.io-client`, `@dnd-kit` |
-| Testing   | Jest + ts-jest, Supertest (API e2e), React Testing Library, Playwright, Storybook (a11y) |
+| Testing   | Vitest, Supertest (API e2e), React Testing Library, Playwright, Storybook (a11y) |
+| Tooling   | TypeScript 6, oxlint, Prettier |
 | Ops       | Structured JSON logs with correlation ids, `/health` (Terminus), `/metrics` (prom-client) |
-| Infra     | Node 22 LTS, npm workspaces, Docker + docker-compose, GitHub Actions CI/CD, images on GitHub Container Registry |
+| Infra     | Node 26 LTS, npm workspaces, Docker + docker-compose, GitHub Actions CI/CD, images on GitHub Container Registry |
 
 ## Repository layout (planned)
 
@@ -41,7 +42,8 @@ This is the capstone project for a fullstack course. Features matter less than
 .
 ├── packages/
 │   ├── api/        # NestJS backend (REST + WebSocket gateway)
-│   └── client/     # React + Vite frontend
+│   ├── client/     # React + Vite frontend
+│   └── shared/     # WebSocket event names + payload types used by api and client
 ├── ADR/            # Architecture Decision Records
 ├── docs/
 │   └── diagrams/   # draw.io diagrams (.drawio.svg, editable and render on GitHub)

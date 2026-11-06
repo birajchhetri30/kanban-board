@@ -36,22 +36,23 @@ presence make the case for push-based transport clearer than request/response po
 > auth, logging, health and metrics are all built here from scratch, following the same
 > stack and conventions.
 
-**Backend — `packages/api` (NestJS 10)**
-- NestJS 10 (`@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`)
+**Backend — `packages/api` (NestJS 12)**
+- NestJS 12 (latest; the course repo used 10) (`@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`)
 - **Real-time:** `@nestjs/websockets` + `@nestjs/platform-socket.io` with `socket.io`
 - Auth: `@nestjs/jwt`, `@nestjs/passport`, `passport-jwt`, `bcrypt`
 - DB: PostgreSQL via `knex` + `pg` (migrations with `knex migrate:*`)
 - Health: `@nestjs/terminus` (`/health` with DB ping)
 - Metrics: `prom-client` (`/metrics` — request latency + error counts)
 - Validation: `class-validator`, `class-transformer`
-- Tests: Jest + `ts-jest` (unit `*.spec.ts`), `supertest` (e2e)
+- Tests: Vitest (unit `*.spec.ts`, ships with Nest 12; replaces the course's Jest), `supertest` (e2e `*.e2e-spec.ts`)
+- Lint: oxlint (ships with Nest 12 and Vite; replaces ESLint). TypeScript 6 across all packages
 
 **Frontend — `packages/client` (React 19 + Vite)**
 - React 19, Vite 8, TypeScript
 - Data fetching/cache: `@tanstack/react-query`
 - Routing: `react-router` v8
 - **Real-time:** `socket.io-client`
-- Tests: Jest + `@testing-library/react`, Playwright (e2e), Storybook + a11y
+- Tests: Vitest + `@testing-library/react`, Playwright (e2e), Storybook + a11y
 
 **Infra**
 - `docker-compose.yml` bringing up **frontend + backend + Postgres** with one command
