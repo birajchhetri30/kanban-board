@@ -9,10 +9,13 @@
     "node": ">=26"
   },
   "scripts": {
+    "postinstall": "npm run build -w @kanban/shared",
+    "dev:shared": "npm run dev -w @kanban/shared",
     "dev:api": "npm run start:dev -w @kanban/api",
     "dev:client": "npm run dev -w @kanban/client",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build -w @kanban/shared && npm run build -w @kanban/api -w @kanban/client",
     "test": "npm test --workspaces --if-present",
-    "lint": "npm run lint --workspaces --if-present"
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

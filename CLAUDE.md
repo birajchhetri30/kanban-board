@@ -49,5 +49,11 @@ just ship it.
 - Monorepo: `packages/api` (Nest CLI generated, trimmed), `packages/client` (Vite
   generated, trimmed), `packages/shared` (WebSocket event names + payload types used by
   both sides).
+- `@kanban/shared` is compiled to `dist/` with `tsc` and consumed like a normal package.
+  The root `postinstall` builds it, root `build` builds it first, and in dev run
+  `npm run dev:shared` (watch mode) so edits reach the api/client. If an import from
+  shared looks stale, rebuild it.
+- Root scripts: `build`, `test`, `lint`, `typecheck` (Vitest doesn't type-check, so CI
+  must run `typecheck` separately).
 - Phase 0 work happens on `chore/phase-0-foundations`, branched from `main`.
 - No hard deadline.
