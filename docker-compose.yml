@@ -1,0 +1,30 @@
+# Local development stack.
+# Phase 0: Postgres only. The api and client services are added in Phase 5
+# (full Dockerization: `docker compose up` starts frontend + backend + Postgres).
+
+name: kanban-board
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: kanban-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kanban}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kanban}
+      POSTGRES_DB: ${POSTGRES_DB:-kanban}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      # Named volume: data survives `docker compose down` (use `down -v` to wipe it).
+      - postgres-data:/var/lib/postgresql
+      # Scripts in this folder run once, on the very first start (empty volume).
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
