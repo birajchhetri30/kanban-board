@@ -16,6 +16,14 @@
     "build": "npm run build -w @kanban/shared && npm run build -w @kanban/api -w @kanban/client",
     "test": "npm test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait postgres"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.0"
   }
 }
