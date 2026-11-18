@@ -5,6 +5,11 @@
 > **collaborative Kanban board** while keeping the exact same technical spine and the
 > eight non-negotiable production requirements. Functionality is secondary to quality,
 > architecture, and operational readiness.
+>
+> **After the design review:** the business rules, data model, real-time protocol,
+> testing strategy and plan were refined in [`docs/`](docs). Where they differ from this
+> brief (e.g. no `boards.owner_id`, fixed columns, an extra `accessChanged` event),
+> `docs/requirements.md` wins.
 
 ---
 
