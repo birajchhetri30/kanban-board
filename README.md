@@ -10,9 +10,9 @@ This is the capstone project for a fullstack course. Features matter less than
 
 > **Status:** ✅ M0 foundations (monorepo, tooling, local Postgres, ADRs, diagrams) and
 > ✅ M0.5 design (requirements, data model, real-time protocol, testing strategy, plan).
-> ✅ M1 backend, ✅ M2 real-time, ✅ M3 frontend (**MVP: two users collaborate live**) and
-> ✅ M4 roles and membership. 🚧 M5 operational readiness (health, metrics, Docker, CI/CD)
-> is next.
+> ✅ M1 backend, ✅ M2 real-time, ✅ M3 frontend (**MVP: two users collaborate live**),
+> ✅ M4 roles and membership, ✅ M5 operational readiness (health, metrics, Docker, CI/CD).
+> 🚧 M6 hardening and final docs is next.
 
 ## What this project demonstrates
 
@@ -73,9 +73,9 @@ extension. The phase labels show which phase builds each part.
 ├── docs/              # design docs (requirements, data model, protocol, testing, plan)
 │   └── diagrams/      # draw.io diagrams (.drawio.svg: render on GitHub, editable in draw.io)
 ├── docker/postgres/   # Postgres init scripts (creates the kanban_test database)
-├── docker-compose.yml # local stack (Postgres now; api + client in Phase 5)
+├── docker-compose.yml # full stack: postgres + api + client (nginx)
 ├── .env.example       # copy to .env
-└── .github/workflows/ # CI/CD (Phase 5)
+└── .github/workflows/ # CI/CD: checks, coverage gates, images to GHCR
 ```
 
 ## Non-negotiable requirements
@@ -97,18 +97,38 @@ An MVP first, then small milestones. Each milestone is one feature branch and on
 Dates, "done when" criteria, the cut list and the risk register are in
 [docs/development-plan.md](docs/development-plan.md).
 
-| Milestone                     | Scope                                                                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **M0: Foundations** ✅        | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, ADRs 0001–0003                                |
-| **M0.5: Design** ✅           | Requirements and business rules, data model, real-time protocol, testing strategy, plan                                                    |
-| **M1: Backend foundation** ✅ | Config check, structured logger + correlation ids, migrations, register / log in (JWT), boards and cards REST, add member. ADRs 0004, 0005 |
-| **M2: Real-time core** ✅     | Socket.IO gateway, JWT handshake, join / leave + card events with acks, broadcasts, safe concurrent moves. ADR 0007                        |
-| **M3: Frontend → MVP** ✅     | Board UI with drag-and-drop, React Query initial load, live socket updates, optimistic moves, reconnect. **Two users collaborate live**    |
-| **M4: Roles & membership** ✅ | Full owner / editor / viewer rules, member management, `accessChanged`, read-only UI. ADR 0006                                             |
-| **M5: Operational readiness** | `/health`, `/metrics`, full-stack docker-compose, GitHub Actions CI/CD with coverage gates + image push                                    |
-| **M6: Hardening & docs**      | Presence, conflict notices, Playwright tests, load test with measured numbers, final diagrams                                              |
+| Milestone                        | Scope                                                                                                                                      |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **M0: Foundations** ✅           | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, ADRs 0001–0003                                |
+| **M0.5: Design** ✅              | Requirements and business rules, data model, real-time protocol, testing strategy, plan                                                    |
+| **M1: Backend foundation** ✅    | Config check, structured logger + correlation ids, migrations, register / log in (JWT), boards and cards REST, add member. ADRs 0004, 0005 |
+| **M2: Real-time core** ✅        | Socket.IO gateway, JWT handshake, join / leave + card events with acks, broadcasts, safe concurrent moves. ADR 0007                        |
+| **M3: Frontend → MVP** ✅        | Board UI with drag-and-drop, React Query initial load, live socket updates, optimistic moves, reconnect. **Two users collaborate live**    |
+| **M4: Roles & membership** ✅    | Full owner / editor / viewer rules, member management, `accessChanged`, read-only UI. ADR 0006                                             |
+| **M5: Operational readiness** ✅ | `/health`, `/metrics`, full-stack docker-compose, GitHub Actions CI/CD with coverage gates + image push                                    |
+| **M6: Hardening & docs**         | Presence, conflict notices, Playwright tests, load test with measured numbers, final diagrams                                              |
 
 ## Getting started
+
+### Run everything with Docker
+
+**Prerequisite:** Docker Desktop.
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080. The API's health and metrics are at
+http://localhost:3000/health and http://localhost:3000/metrics. No `.env` is needed (local
+defaults are used). See [docs/operations.md](docs/operations.md) for configuration, logs
+and the CI/CD pipeline.
+
+**Demo data:** `docker compose exec api node dist/database/seed.js` (or `npm run db:seed`
+when developing) creates a board shared by three accounts: `alice@demo.test` (owner),
+`bob@demo.test` (editor) and `carol@demo.test` (viewer), all with the password
+`demo-password`. They are for local demos only.
+
+### Develop locally
 
 **Prerequisites:** Node 26 (see `.nvmrc`), npm 11+, Docker Desktop.
 
@@ -137,6 +157,7 @@ npm run dev:client       # http://localhost:5173
 | `npm run build`                   | Builds shared, then api and client                            |
 | `npm test`                        | Runs Vitest in every package (API e2e tests need Postgres up) |
 | `npm run db:migrate`              | Applies database migrations to `DATABASE_URL`                 |
+| `npm run db:seed`                 | Adds the demo board and accounts (does nothing if present)    |
 | `npm run typecheck`               | Runs `tsc` in every package (Vitest does not type-check)      |
 | `npm run lint`                    | Runs oxlint in every package                                  |
 | `npm run format` / `format:check` | Formats / checks formatting with Prettier                     |
@@ -158,6 +179,7 @@ Run one package script with `-w`, e.g. `npm run test:e2e -w @kanban/api`.
 - [Development plan](docs/development-plan.md): MVP, timeboxed milestones, risks,
   engineering log
 - [Technology choices](docs/tech-choices.md): why each piece of the stack, and the trade-offs
+- [Operations](docs/operations.md): running, configuration, health, metrics, logs, CI/CD
 - [Architecture Decision Records](ADR/README.md)
 - Diagrams: [system architecture](docs/diagrams/architecture.drawio.svg) ·
   [monorepo packages](docs/diagrams/monorepo-packages.drawio.svg)
