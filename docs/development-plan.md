@@ -112,3 +112,10 @@ learned.
   global hid jsdom's in tests. The React lint rules also caught state set inside
   effects, `Date.now()` during render and refs read during render; each was fixed in the
   code, not silenced.
+- **M4 (roles and membership).** Delivered changing a member's role and removing a member
+  (owner only, the owner protected), each followed by `accessChanged` to the affected
+  user, and the members panel with role pickers and a two-step Remove. The permission
+  matrix test grew to 11 actions × 4 roles. New real-time tests prove that a removed
+  member stops receiving updates and can't rejoin, and that a lowered role applies to the
+  very next event. 166 API tests and 65 frontend tests. No surprises: putting the role
+  check in one service in M1 meant M4 only added endpoints and UI.
