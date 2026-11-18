@@ -316,6 +316,41 @@ describe('BoardPage', () => {
       );
     });
 
+    it('lets the owner change a role and remove a member', async () => {
+      const calls: string[] = [];
+      const { user } = setup('owner', {
+        'PATCH /boards/board-1/members/u-bob': (body: unknown) => {
+          calls.push(`role:${(body as { role: string }).role}`);
+          return { user: bob, role: 'viewer' };
+        },
+        'DELETE /boards/board-1/members/u-bob': () => {
+          calls.push('remove');
+          return { status: 204, body: null };
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      // The owner has no controls on their own row.
+      expect(await screen.findByLabelText('Role of Bob')).toBeInTheDocument();
+      expect(screen.queryByLabelText('Role of Alice Smith')).not.toBeInTheDocument();
+
+      await user.selectOptions(screen.getByLabelText('Role of Bob'), 'viewer');
+      await user.click(screen.getByRole('button', { name: 'Remove Bob' }));
+      await user.click(screen.getByRole('button', { name: 'Remove Bob?' }));
+      await waitFor(() => expect(calls).toEqual(['role:viewer', 'remove']));
+    });
+
+    it('shows why a member change failed', async () => {
+      const { user } = setup('owner', {
+        'PATCH /boards/board-1/members/u-bob': {
+          status: 400,
+          body: { code: 'VALIDATION_FAILED', message: 'Not allowed' },
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      await user.selectOptions(await screen.findByLabelText('Role of Bob'), 'viewer');
+      expect(await screen.findByRole('alert')).toHaveTextContent('Not allowed');
+    });
+
     it('has no add form for editors', async () => {
       const { user } = setup('editor');
       await user.click(await screen.findByRole('button', { name: 'Members' }));
