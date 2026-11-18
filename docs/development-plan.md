@@ -88,3 +88,12 @@ learned.
   handshake. Learned: pino-http only adds the request id to log lines when told to
   (`customProps`), which was caught by reading real log output, not by tests. A logging
   test is added in M6.
+- **M2 (real-time core).** Delivered the Socket.IO gateway: JWT handshake, join / leave,
+  the four card events with acknowledgements, broadcasts to everyone but the sender, and
+  REST changes broadcast the same way. 154 tests in total; the real-time e2e suite covers
+  risks 1–8 and 11 with real sockets. Changes from the plan: **presence was pulled forward
+  from M6**, because the join acknowledgement already needed the list of viewers.
+  Deleting a board now sends `accessChanged: null` and empties its room. Learned: an
+  unbound `emitWithAck` loses `this` (a test-helper bug, not a server bug), and
+  `@InjectPinoLogger` depends on module import order, so the gateway injects `PinoLogger`
+  and sets its context instead.

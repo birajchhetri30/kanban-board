@@ -8,6 +8,8 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { AppConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { BoardEventsModule } from './realtime/board-events.service.js';
+import { RealtimeModule } from './realtime/realtime.module.js';
 
 @Module({
   imports: [
@@ -15,9 +17,11 @@ import { LoggingModule } from './logging/logging.module.js';
     LoggingModule,
     DatabaseModule,
     AccessModule,
+    BoardEventsModule,
     AuthModule,
     BoardsModule,
     CardsModule,
+    RealtimeModule,
   ],
   providers: [
     // Registered here (not in main.ts) so tests that build the app get them too.

@@ -22,7 +22,7 @@ export function errorCodeFor(status: number): ErrorCode {
 }
 
 /** Pulls a readable message out of an HttpException (validation errors come as a list). */
-function messageOf(exception: HttpException): string {
+export function messageOf(exception: HttpException): string {
   const body = exception.getResponse();
   if (typeof body === 'string') return body;
   const message = (body as { message?: string | string[] }).message;
