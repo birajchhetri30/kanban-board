@@ -147,6 +147,61 @@ describe('Boards and members (e2e)', () => {
       await add({ email: bob.user.email, role: 'owner' }).expect(400);
     });
 
+    it('changes a member role and removes members', async () => {
+      const alice = await registerUser(ctx, 'Alice');
+      const bob = await registerUser(ctx, 'Bob');
+      const board = await createBoard(ctx, alice);
+      await addMember(ctx, alice, board.id, bob, 'editor');
+      const memberUrl = `/boards/${board.id}/members/${bob.user.id}`;
+
+      const changed = await ctx
+        .http()
+        .patch(memberUrl)
+        .set(alice.auth)
+        .send({ role: 'viewer' })
+        .expect(200);
+      expect(changed.body).toEqual({ user: bob.user, role: 'viewer' });
+      // The new role applies to Bob's very next request.
+      await ctx
+        .http()
+        .post(`/boards/${board.id}/cards`)
+        .set(bob.auth)
+        .send({ columnId: board.columns[0].id, title: 'x' })
+        .expect(403);
+
+      await ctx.http().delete(memberUrl).set(alice.auth).expect(204);
+      await ctx.http().get(`/boards/${board.id}`).set(bob.auth).expect(404);
+      await ctx.http().delete(memberUrl).set(alice.auth).expect(404);
+    });
+
+    it('protects the owner and validates the role', async () => {
+      const alice = await registerUser(ctx, 'Alice');
+      const bob = await registerUser(ctx, 'Bob');
+      const board = await createBoard(ctx, alice);
+      await addMember(ctx, alice, board.id, bob);
+      const ownerUrl = `/boards/${board.id}/members/${alice.user.id}`;
+
+      await ctx
+        .http()
+        .patch(ownerUrl)
+        .set(alice.auth)
+        .send({ role: 'viewer' })
+        .expect(400);
+      await ctx.http().delete(ownerUrl).set(alice.auth).expect(400);
+      await ctx
+        .http()
+        .patch(`/boards/${board.id}/members/${bob.user.id}`)
+        .set(alice.auth)
+        .send({ role: 'owner' })
+        .expect(400);
+      await ctx
+        .http()
+        .patch(`/boards/${board.id}/members/not-a-uuid`)
+        .set(alice.auth)
+        .send({ role: 'viewer' })
+        .expect(404);
+    });
+
     it('allows only one owner per board, even if the code tried to add another', async () => {
       const alice = await registerUser(ctx, 'Alice');
       const bob = await registerUser(ctx, 'Bob');

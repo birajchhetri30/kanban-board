@@ -625,3 +625,33 @@ button:disabled {
   display: grid !important;
   display: block;
 }
+
+.member-row {
+  flex-wrap: wrap;
+}
+
+.member-who {
+  display: grid;
+  min-width: 0;
+}
+
+.member-who .muted {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.member-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.member-actions select {
+  width: auto;
+  padding: 0.25rem 0.4rem;
+}
+
+.member-actions button {
+  padding: 0.25rem 0.55rem;
+  font-size: 0.85rem;
+}

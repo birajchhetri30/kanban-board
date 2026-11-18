@@ -14,9 +14,10 @@ import type { BoardDetail, BoardSummary, Member, Role } from '@kanban/shared';
 import { ROLES } from '@kanban/shared';
 import { BoardRole, BoardRoleGuard, Roles } from '../access/roles.js';
 import { CurrentUser } from '../auth/decorators.js';
+import { uuidParam } from '../common/uuid-param.js';
 import type { AuthUser } from '../auth/token.service.js';
 import { BoardEvents } from '../realtime/board-events.service.js';
-import { AddMemberDto, BoardNameDto } from './dto.js';
+import { AddMemberDto, BoardNameDto, ChangeRoleDto } from './dto.js';
 import { BoardsService } from './boards.service.js';
 import { MembersService } from './members.service.js';
 
@@ -80,5 +81,30 @@ export class BoardsController {
     @Body() dto: AddMemberDto,
   ): Promise<Member> {
     return this.members.add(boardId, dto.email, dto.role);
+  }
+
+  @Patch(':boardId/members/:userId')
+  @Roles('owner')
+  async changeRole(
+    @Param('boardId') boardId: string,
+    @Param('userId', uuidParam('Member')) userId: string,
+    @Body() dto: ChangeRoleDto,
+  ): Promise<Member> {
+    const member = await this.members.changeRole(boardId, userId, dto.role);
+    // Their open board switches to (or from) read-only straight away.
+    await this.events.accessChanged(userId, boardId, dto.role);
+    return member;
+  }
+
+  @Delete(':boardId/members/:userId')
+  @Roles('owner')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async removeMember(
+    @Param('boardId') boardId: string,
+    @Param('userId', uuidParam('Member')) userId: string,
+  ): Promise<void> {
+    await this.members.remove(boardId, userId);
+    // Their sockets leave the board room now, so they stop receiving its updates.
+    await this.events.accessChanged(userId, boardId, null);
   }
 }

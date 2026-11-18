@@ -13,7 +13,7 @@ Copy [`template.md`](template.md) to start a new one. Number them sequentially.
 | 0003 | [Local Postgres via docker-compose with a separate test database](0003-local-postgres-docker-compose.md)              | Accepted | 0     |
 | 0004 | [Data access with knex, and integer card positions under a board lock](0004-data-access-and-card-ordering.md)         | Accepted | M1    |
 | 0005 | [Real-time communication: WebSockets (Socket.IO) over long-polling and SSE](0005-real-time-communication-strategy.md) | Accepted | M1    |
-| 0006 | Board role-based access control                                                                                       | Planned  | M4    |
+| 0006 | [Per-board roles (owner, editor, viewer), checked on every request and event](0006-board-role-based-access.md)        | Accepted | M4    |
 | 0007 | [Concurrency: the server decides, last write wins, users are told](0007-concurrency-last-write-wins.md)               | Accepted | M2    |
 
 The design docs in [`docs/`](../docs) describe how the system behaves. The ADRs record why
