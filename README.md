@@ -8,8 +8,21 @@ This is the capstone project for a fullstack course. Features matter less than
 **quality, architecture and operational readiness**. The full spec is in
 [`capstone-kanban-brief.md`](capstone-kanban-brief.md).
 
-> **Status:** ✅ Phase 0 (foundations) done: monorepo, tooling, local Postgres, ADRs and
-> diagrams. 🚧 Phase 1 (auth & data) is next.
+> **Status:** ✅ M0 foundations (monorepo, tooling, local Postgres, ADRs, diagrams) and
+> ✅ M0.5 design (requirements, data model, real-time protocol, testing strategy, plan).
+> 🚧 M1 backend foundation is next.
+
+## What this project demonstrates
+
+1. **Live collaboration that stays consistent:** every client converges on the database
+   state, and conflicts follow a documented rule that users can see.
+2. **Access control on every path:** the same role rules on REST and WebSocket events.
+3. **Operational readiness:** structured logs, health, metrics, one-command startup, CI/CD.
+4. **Engineering process:** requirements → risks → decisions (ADRs) → MVP and milestones →
+   tests and measurements that check the assumptions.
+
+Measurable targets (concurrency, latency, recovery, coverage) are listed in
+[docs/requirements.md](docs/requirements.md#2-production-ready-in-measurable-terms).
 
 ---
 
@@ -23,6 +36,8 @@ This is the capstone project for a fullstack course. Features matter less than
 - **Per-board roles (RBAC)**: `owner` / `editor` / `viewer`, enforced on both REST
   endpoints and WebSocket events.
 - **Presence** _(stretch)_: see who else is currently on the board.
+- **Conflict notices** _(stretch)_: a user is told when someone else's later change
+  overrides theirs.
 
 ## Architecture
 
@@ -39,7 +54,7 @@ extension. The phase labels show which phase builds each part.
 | Backend  | NestJS 12, `@nestjs/websockets` + Socket.IO, Passport JWT, bcrypt, class-validator                              |
 | Database | PostgreSQL 18, `knex` (query builder + migrations)                                                              |
 | Frontend | React 19, Vite, TypeScript, TanStack React Query, React Router, `socket.io-client`, `@dnd-kit`                  |
-| Testing  | Vitest, Supertest (API e2e), React Testing Library, Playwright, Storybook (a11y)                                |
+| Testing  | Vitest, Supertest (API e2e), `socket.io-client` (gateway e2e), React Testing Library, Playwright                |
 | Tooling  | TypeScript 6, oxlint, Prettier                                                                                  |
 | Ops      | Structured JSON logs with correlation ids, `/health` (Terminus), `/metrics` (prom-client)                       |
 | Infra    | Node 26 LTS, npm workspaces, Docker + docker-compose, GitHub Actions CI/CD, images on GitHub Container Registry |
@@ -53,7 +68,8 @@ extension. The phase labels show which phase builds each part.
 │   ├── client/        # @kanban/client: React + Vite frontend
 │   └── shared/        # @kanban/shared: WebSocket event names + payload types
 ├── ADR/               # Architecture Decision Records
-├── docs/diagrams/     # draw.io diagrams (.drawio.svg: render on GitHub, editable in draw.io)
+├── docs/              # design docs (requirements, data model, protocol, testing, plan)
+│   └── diagrams/      # draw.io diagrams (.drawio.svg: render on GitHub, editable in draw.io)
 ├── docker/postgres/   # Postgres init scripts (creates the kanban_test database)
 ├── docker-compose.yml # local stack (Postgres now; api + client in Phase 5)
 ├── .env.example       # copy to .env
@@ -75,16 +91,20 @@ extension. The phase labels show which phase builds each part.
 
 ## Roadmap
 
-The work is split into phases. Each phase is one feature branch with atomic commits.
+An MVP first, then small milestones. Each milestone is one feature branch and one PR.
+Dates, "done when" criteria, the cut list and the risk register are in
+[docs/development-plan.md](docs/development-plan.md).
 
-| Phase                        | Course day | Scope                                                                                                                                         |
-| ---------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **0: Foundations** ✅        | (pre-41)   | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, first ADRs                                       |
-| **1: Auth & data**           | 41         | Structured logger + correlation ids, knex migrations, register/login (JWT), boards / columns / cards REST + validation + unit tests, ADR-0005 |
-| **2: RBAC**                  | 41–42      | `board_members.role`, `@Roles()` decorator + board role guard, member management, ADR-0006                                                    |
-| **3: Real-time core**        | 42         | Socket.IO gateway, JWT handshake, join/leave + card events, role checks on events, unit + e2e tests toward 90%                                |
-| **4: Frontend**              | 43         | Board UI with drag-and-drop, React Query initial load, live socket updates, tests toward 80%                                                  |
-| **5: Operational readiness** | 44         | `/health`, `/metrics`, full-stack docker-compose, GitHub Actions CI/CD with coverage gates + image push, final PR                             |
+| Milestone                     | Scope                                                                                                                                  |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **M0: Foundations** ✅        | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, ADRs 0001–0003                            |
+| **M0.5: Design** ✅           | Requirements and business rules, data model, real-time protocol, testing strategy, plan                                               |
+| **M1: Backend foundation**    | Config check, structured logger + correlation ids, migrations, register / log in (JWT), boards and cards REST, add member. ADRs 0004, 0005 |
+| **M2: Real-time core**        | Socket.IO gateway, JWT handshake, join / leave + card events with acks, broadcasts, safe concurrent moves. ADR 0007                    |
+| **M3: Frontend → MVP**        | Board UI with drag-and-drop, React Query initial load, live socket updates, optimistic moves, reconnect. **Two users collaborate live** |
+| **M4: Roles & membership**    | Full owner / editor / viewer rules, member management, `accessChanged`, read-only UI. ADR 0006                                          |
+| **M5: Operational readiness** | `/health`, `/metrics`, full-stack docker-compose, GitHub Actions CI/CD with coverage gates + image push                                |
+| **M6: Hardening & docs**      | Presence, conflict notices, Playwright tests, load test with measured numbers, final diagrams                                         |
 
 ## Getting started
 
@@ -121,6 +141,16 @@ Run one package script with `-w`, e.g. `npm run test:e2e -w @kanban/api`.
 ## Documentation
 
 - [Project brief](capstone-kanban-brief.md)
+- [Requirements, business rules and targets](docs/requirements.md): permission matrix,
+  rules per operation, edge cases, measurable targets
+- [Data model](docs/data-model.md): ER diagram, constraints, how card ordering works
+- [Real-time protocol](docs/realtime-protocol.md): events, payloads, acks and errors,
+  conflict handling, sequence diagrams
+- [Testing strategy](docs/testing-strategy.md): test levels, real-time risks and their
+  tests, coverage gates
+- [Development plan](docs/development-plan.md): MVP, timeboxed milestones, risks,
+  engineering log
+- [Technology choices](docs/tech-choices.md): why each piece of the stack, and the trade-offs
 - [Architecture Decision Records](ADR/README.md)
 - Diagrams: [system architecture](docs/diagrams/architecture.drawio.svg) ·
   [monorepo packages](docs/diagrams/monorepo-packages.drawio.svg)
