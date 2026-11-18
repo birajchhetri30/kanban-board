@@ -60,6 +60,12 @@ const actions: Record<string, Action> = {
       email: w.newcomer.user.email,
     }),
   'delete the board': (ctx, w, who) => as(ctx, w, who).delete(`/boards/${w.board.id}`),
+  'change a role': (ctx, w, who) =>
+    as(ctx, w, who).patch(`/boards/${w.board.id}/members/${w.users.viewer.user.id}`, {
+      role: 'editor',
+    }),
+  'remove a member': (ctx, w, who) =>
+    as(ctx, w, who).delete(`/boards/${w.board.id}/members/${w.users.viewer.user.id}`),
 };
 
 // Expected status per role. 404 for outsiders: the API never confirms the board exists.
@@ -73,6 +79,8 @@ const matrix: [string, Record<Who, number>][] = [
   ['rename the board', { owner: 200, editor: 403, viewer: 403, outsider: 404 }],
   ['add a member', { owner: 201, editor: 403, viewer: 403, outsider: 404 }],
   ['delete the board', { owner: 204, editor: 403, viewer: 403, outsider: 404 }],
+  ['change a role', { owner: 200, editor: 403, viewer: 403, outsider: 404 }],
+  ['remove a member', { owner: 204, editor: 403, viewer: 403, outsider: 404 }],
 ];
 
 const cases = matrix.flatMap(([action, expected]) =>

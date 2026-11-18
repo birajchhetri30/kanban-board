@@ -350,6 +350,50 @@ describe('Real-time gateway (e2e)', () => {
     });
   });
 
+  describe('9 and 10. role changes and removal while connected', () => {
+    it('a removed member is told, leaves the room and stops receiving updates', async () => {
+      const editorSocket = await joined(editor);
+      const log = record(editorSocket);
+      const ownerSocket = await joined(owner);
+      const notice = next(editorSocket, 'accessChanged');
+      const presence = next(ownerSocket, 'presence');
+
+      await ctx
+        .http()
+        .delete(`/boards/${board.id}/members/${editor.user.id}`)
+        .set(owner.auth)
+        .expect(204);
+
+      expect(await notice).toEqual({ boardId: board.id, role: null });
+      expect((await presence).users.map((u) => u.name)).toEqual(['Owner']);
+      await createCard(ctx, owner, board.id, todo, 'after removal');
+      await settle();
+      expect(log.of('cardCreated')).toEqual([]);
+      // And they can't simply join again.
+      const ack = await send(editorSocket, 'joinBoard', { boardId: board.id });
+      expect(ack).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } });
+    });
+
+    it('a lowered role is announced and applies to the very next change', async () => {
+      const editorSocket = await joined(editor);
+      const notice = next(editorSocket, 'accessChanged');
+      await ctx
+        .http()
+        .patch(`/boards/${board.id}/members/${editor.user.id}`)
+        .set(owner.auth)
+        .send({ role: 'viewer' })
+        .expect(200);
+      expect(await notice).toEqual({ boardId: board.id, role: 'viewer' });
+
+      const ack = await send(editorSocket, 'createCard', {
+        boardId: board.id,
+        columnId: todo,
+        title: 'x',
+      });
+      expect(ack).toMatchObject({ ok: false, error: { code: 'FORBIDDEN' } });
+    });
+  });
+
   describe('presence and losing access', () => {
     it('broadcasts presence when people join, leave and disconnect', async () => {
       const ownerSocket = await joined(owner);
