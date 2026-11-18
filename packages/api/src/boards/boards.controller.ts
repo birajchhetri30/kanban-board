@@ -15,6 +15,7 @@ import { ROLES } from '@kanban/shared';
 import { BoardRole, BoardRoleGuard, Roles } from '../access/roles.js';
 import { CurrentUser } from '../auth/decorators.js';
 import type { AuthUser } from '../auth/token.service.js';
+import { BoardEvents } from '../realtime/board-events.service.js';
 import { AddMemberDto, BoardNameDto } from './dto.js';
 import { BoardsService } from './boards.service.js';
 import { MembersService } from './members.service.js';
@@ -25,6 +26,7 @@ export class BoardsController {
   constructor(
     private readonly boards: BoardsService,
     private readonly members: MembersService,
+    private readonly events: BoardEvents,
   ) {}
 
   @Get()
@@ -59,8 +61,10 @@ export class BoardsController {
   @Delete(':boardId')
   @Roles('owner')
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(@Param('boardId') boardId: string): Promise<void> {
-    return this.boards.remove(boardId);
+  async remove(@Param('boardId') boardId: string): Promise<void> {
+    await this.boards.remove(boardId);
+    // Everyone viewing it is told and taken out of its room.
+    this.events.boardDeleted(boardId);
   }
 
   @Get(':boardId/members')
