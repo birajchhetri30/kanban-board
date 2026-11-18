@@ -37,6 +37,14 @@ sequenceDiagram
 The client loads the starting state over **REST** and only uses the socket for changes.
 That keeps a single way to load a board, which the client also uses after a reconnect.
 
+Two rules close the gaps between loading and listening:
+
+- **Load after joining.** Every time the socket (re)joins a board, the client loads the
+  board again. A change made between the first load and the join is therefore never missed.
+- **Never keep a load that predates a change.** If a broadcast arrives while a load is in
+  flight, that response may have been computed before the change. The client cancels it
+  and starts a new load, so the state it keeps always includes the change.
+
 ## 2. Connecting
 
 - The client connects with the JWT in the Socket.IO handshake:
