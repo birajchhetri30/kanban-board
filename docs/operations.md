@@ -104,6 +104,8 @@ stack trace of an unexpected error.
 
 ## CI/CD
 
+![CI/CD pipeline](diagrams/ci-cd.drawio.svg)
+
 `.github/workflows/ci.yml` runs on every pull request and on every push to `main`:
 
 ```mermaid

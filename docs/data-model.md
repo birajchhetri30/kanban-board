@@ -5,6 +5,10 @@ database (`gen_random_uuid()`), so ids can't be guessed by counting.
 
 ## Entities and relationships
 
+![Data model](diagrams/data-model.drawio.svg)
+
+The same model as a Mermaid diagram (renders anywhere Markdown does):
+
 ```mermaid
 erDiagram
     USERS ||--o{ BOARD_MEMBERS : "is member through"
