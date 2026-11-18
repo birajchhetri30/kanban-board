@@ -1,0 +1,203 @@
+import { EDIT_ROLES, type UserRef } from '@kanban/shared';
+import {
+  DndContext,
+  type DragEndEvent,
+  DragOverlay,
+  type DragStartEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ApiRequestError, errorMessage } from '../api/client';
+import { api, queryKeys } from '../api/endpoints';
+import { useAuth } from '../auth/AuthContext';
+import { BoardColumn } from '../boards/BoardColumn';
+import { findCard } from '../boards/boardCache';
+import { CardDialog } from '../boards/CardDialog';
+import { dropTarget } from '../boards/dropTarget';
+import { MembersPanel } from '../boards/MembersPanel';
+import { useBoardSync } from '../boards/useBoardSync';
+import { useNotices } from '../notices/NoticeContext';
+import { useSocket } from '../socket/SocketContext';
+
+export function BoardPage() {
+  const { boardId = '' } = useParams();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { notify } = useNotices();
+  const { status } = useSocket();
+  const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [showMembers, setShowMembers] = useState(false);
+
+  const query = useQuery({
+    queryKey: queryKeys.board(boardId),
+    queryFn: () => api.getBoard(boardId),
+  });
+
+  const onAccessLost = useCallback(
+    (message: string) => {
+      notify(message, 'error');
+      void queryClient.invalidateQueries({ queryKey: queryKeys.boards });
+      navigate('/boards', { replace: true });
+    },
+    [navigate, notify, queryClient],
+  );
+  // Someone deleted the card that is open here: close it and say who did it.
+  const onRemoteDelete = useCallback(
+    (cardId: string, by: UserRef) => {
+      if (cardId !== openCardId) return;
+      setOpenCardId(null);
+      notify(`${by.name} deleted this card`);
+    },
+    [openCardId, notify],
+  );
+  const sync = useBoardSync(boardId, { onNotice: notify, onAccessLost, onRemoteDelete });
+
+  const board = query.data;
+  const openCard = board && openCardId ? findCard(board, openCardId) : undefined;
+
+  const sensors = useSensors(
+    // A short distance before dragging starts, so a click still opens the card.
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  if (query.isPending) return <p className="muted">Loading board…</p>;
+  if (query.isError || !board) {
+    const notFound = query.error instanceof ApiRequestError && query.error.status === 404;
+    return (
+      <div className="empty-state">
+        <p>
+          {notFound
+            ? 'This board does not exist, or you are not a member.'
+            : errorMessage(query.error)}
+        </p>
+        <Link to="/boards">Back to your boards</Link>
+      </div>
+    );
+  }
+
+  const canEdit = EDIT_ROLES.includes(board.role);
+  const draggingCard = draggingId ? findCard(board, draggingId) : undefined;
+
+  const onDragStart = ({ active }: DragStartEvent) => setDraggingId(String(active.id));
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    setDraggingId(null);
+    const target = dropTarget(board, String(active.id), over ? String(over.id) : null);
+    if (target) void sync.moveCard(String(active.id), target.toColumnId, target.position);
+  };
+
+  return (
+    <div className="board-page">
+      <div className="board-header">
+        <div className="board-title">
+          <Link to="/boards" className="back-link" aria-label="Back to boards">
+            ←
+          </Link>
+          <h1>{board.name}</h1>
+          <span className={`role-badge role-${board.role}`}>{board.role}</span>
+        </div>
+        <div className="board-tools">
+          <PresenceList users={sync.presence} />
+          <button
+            type="button"
+            className="button-ghost"
+            onClick={() => setShowMembers((v) => !v)}
+          >
+            Members
+          </button>
+        </div>
+      </div>
+
+      {status !== 'connected' && (
+        <output className="banner banner-warning">
+          {status === 'connecting'
+            ? 'Connecting…'
+            : 'Reconnecting… changes will sync when the connection is back.'}
+        </output>
+      )}
+      {!canEdit && (
+        <div className="banner banner-info">
+          You are a viewer: you see live changes but can't edit.
+        </div>
+      )}
+
+      <div className="board-body">
+        <DndContext
+          sensors={sensors}
+          onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
+          onDragCancel={() => setDraggingId(null)}
+        >
+          <div className="columns">
+            {board.columns.map((column) => (
+              <BoardColumn
+                key={column.id}
+                column={column}
+                canEdit={canEdit}
+                onOpenCard={setOpenCardId}
+                onAddCard={sync.createCard}
+              />
+            ))}
+          </div>
+          <DragOverlay>
+            {draggingCard && (
+              <div className="card card-overlay">{draggingCard.title}</div>
+            )}
+          </DragOverlay>
+        </DndContext>
+        {showMembers && (
+          <MembersPanel
+            boardId={board.id}
+            role={board.role}
+            onClose={() => setShowMembers(false)}
+          />
+        )}
+      </div>
+
+      {openCard && (
+        <CardDialog
+          key={openCard.id}
+          card={openCard}
+          canEdit={canEdit}
+          lastRemoteEdit={sync.lastRemoteEdit}
+          onSave={(fields) => sync.updateCard(openCard.id, fields)}
+          onDelete={async () => {
+            setOpenCardId(null);
+            await sync.deleteCard(openCard.id);
+          }}
+          onClose={() => setOpenCardId(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Initials of everyone viewing the board right now. */
+function PresenceList({ users }: { users: UserRef[] }) {
+  const { user: me } = useAuth();
+  return (
+    <ul className="presence" aria-label="Viewing now">
+      {users.map((u) => (
+        <li
+          key={u.id}
+          className="avatar"
+          title={u.id === me?.id ? `${u.name} (you)` : u.name}
+        >
+          {u.name
+            .split(/\s+/)
+            .map((part) => part[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase()}
+        </li>
+      ))}
+    </ul>
+  );
+}
