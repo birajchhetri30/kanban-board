@@ -35,17 +35,17 @@ health and metrics, Docker for the whole stack, CI/CD, presence, conflict notice
 
 Planned dates assume a final review in early December 2026.
 
-| Milestone                         | Timebox       | Delivers                                                                                                                                       | Done when                                                                    |
-| --------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| **M0: Foundations** ✅            | done          | Monorepo, tooling, local Postgres, ADRs 0001–0003, architecture diagram                                                                        | Merged                                                                       |
-| **M0.5: Design** ✅               | Nov 18        | Requirements and rules, data model, real-time protocol, testing strategy, this plan                                                            | Reviewed and merged                                                          |
-| **M1: Backend foundation**        | Nov 19–20     | Config check, structured logger with correlation ids, migrations, register / log in, boards and cards REST with role checks, add member by email. ADR 0004, ADR 0005 | API e2e tests pass against Postgres, coverage ≥ 90% |
-| **M2: Real-time core**            | Nov 21–22     | Socket.IO gateway: JWT handshake, join / leave, card events with acks, broadcasts, locked moves. ADR 0007 (concurrency)                         | Real-time e2e risks 1–8 and 11 pass                                          |
-| **M3: Frontend → MVP**            | Nov 23–25     | Login / register, board list, board page with drag-and-drop, live updates, optimistic moves, reconnect                                         | **MVP demo works with two browsers.** Frontend coverage ≥ 80%               |
-| **M4: Roles and membership**      | Nov 26        | Full owner / editor / viewer matrix, change role, remove member, `accessChanged`, members panel, read-only mode. ADR 0006                       | Permission-matrix tests and risks 9–10 pass                                  |
-| **M5: Operational readiness**     | Nov 27–28     | `/health`, `/metrics`, Dockerfiles, full `docker compose up`, GitHub Actions CI/CD with coverage gates and image push to GHCR                  | CI green on `main`, images in GHCR, clean-clone check passes                 |
-| **M6: Hardening and docs**        | Nov 29–30     | Presence, conflict notices, Playwright tests, load-test script and measured numbers, final draw.io diagrams, final README                     | All targets measured and written down                                        |
-| **Presentation**                  | Dec 1–2       | Slide deck, demo script, rehearsal                                                                                                             | Rehearsed once end to end                                                    |
+| Milestone                     | Timebox   | Delivers                                                                                                                                                             | Done when                                                     |
+| ----------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **M0: Foundations** ✅        | done      | Monorepo, tooling, local Postgres, ADRs 0001–0003, architecture diagram                                                                                              | Merged                                                        |
+| **M0.5: Design** ✅           | Nov 18    | Requirements and rules, data model, real-time protocol, testing strategy, this plan                                                                                  | Reviewed and merged                                           |
+| **M1: Backend foundation**    | Nov 19–20 | Config check, structured logger with correlation ids, migrations, register / log in, boards and cards REST with role checks, add member by email. ADR 0004, ADR 0005 | API e2e tests pass against Postgres, coverage ≥ 90%           |
+| **M2: Real-time core**        | Nov 21–22 | Socket.IO gateway: JWT handshake, join / leave, card events with acks, broadcasts, locked moves. ADR 0007 (concurrency)                                              | Real-time e2e risks 1–8 and 11 pass                           |
+| **M3: Frontend → MVP**        | Nov 23–25 | Login / register, board list, board page with drag-and-drop, live updates, optimistic moves, reconnect                                                               | **MVP demo works with two browsers.** Frontend coverage ≥ 80% |
+| **M4: Roles and membership**  | Nov 26    | Full owner / editor / viewer matrix, change role, remove member, `accessChanged`, members panel, read-only mode. ADR 0006                                            | Permission-matrix tests and risks 9–10 pass                   |
+| **M5: Operational readiness** | Nov 27–28 | `/health`, `/metrics`, Dockerfiles, full `docker compose up`, GitHub Actions CI/CD with coverage gates and image push to GHCR                                        | CI green on `main`, images in GHCR, clean-clone check passes  |
+| **M6: Hardening and docs**    | Nov 29–30 | Presence, conflict notices, Playwright tests, load-test script and measured numbers, final draw.io diagrams, final README                                            | All targets measured and written down                         |
+| **Presentation**              | Dec 1–2   | Slide deck, demo script, rehearsal                                                                                                                                   | Rehearsed once end to end                                     |
 
 **If time runs short, cut in this order:** presence → conflict notices → load-test script
 → Playwright tests (keep test 1) → the viewer role. **Never** any of the eight required
@@ -53,16 +53,16 @@ items in the brief.
 
 ## 4. Risks and assumptions
 
-| Risk or assumption                                                         | Impact | How it's handled or checked                                                                                 |
-| -------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
-| Concurrent moves corrupt card order                                         | High   | Row locks + deferred unique constraint + concurrency e2e test (risk 6)                                     |
-| Sockets bypass the permission checks that REST has                          | High   | One access service used by both REST guards and the gateway. Permission-matrix tests on both paths          |
-| Clients drift out of date after a disconnect                                | Medium | Rejoin + refetch on reconnect. Tested with a fake socket and in Playwright                                  |
-| Overwritten edits confuse users (last write wins)                           | Medium | `by` on every broadcast, conflict notices. Version check on edits noted as the next step                    |
-| Reaching 90% backend coverage costs too much time                           | Medium | Write tests alongside each feature, not at the end. CI gate from M5                                         |
-| **Assumption:** renumbering integers is fast enough (≤ a few hundred cards per column) | Low | Measured in the load test. Fractional positions are the fallback (ADR 0004)                    |
-| **Assumption:** one API instance is enough for the targets                  | Low    | Measured in the load test. Redis adapter documented as the scaling path                                     |
-| New toolchain versions (NestJS 12, Node 26, Vitest) behave differently from tutorials | Low | Already hit once in Phase 0 (typecheck catches what Vitest doesn't). ADR 0002                  |
+| Risk or assumption                                                                     | Impact | How it's handled or checked                                                                        |
+| -------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| Concurrent moves corrupt card order                                                    | High   | Row locks + deferred unique constraint + concurrency e2e test (risk 6)                             |
+| Sockets bypass the permission checks that REST has                                     | High   | One access service used by both REST guards and the gateway. Permission-matrix tests on both paths |
+| Clients drift out of date after a disconnect                                           | Medium | Rejoin + refetch on reconnect. Tested with a fake socket and in Playwright                         |
+| Overwritten edits confuse users (last write wins)                                      | Medium | `by` on every broadcast, conflict notices. Version check on edits noted as the next step           |
+| Reaching 90% backend coverage costs too much time                                      | Medium | Write tests alongside each feature, not at the end. CI gate from M5                                |
+| **Assumption:** renumbering integers is fast enough (≤ a few hundred cards per column) | Low    | Measured in the load test. Fractional positions are the fallback (ADR 0004)                        |
+| **Assumption:** one API instance is enough for the targets                             | Low    | Measured in the load test. Redis adapter documented as the scaling path                            |
+| New toolchain versions (NestJS 12, Node 26, Vitest) behave differently from tutorials  | Low    | Already hit once in Phase 0 (typecheck catches what Vitest doesn't). ADR 0002                      |
 
 ## 5. Engineering log
 

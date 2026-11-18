@@ -95,16 +95,16 @@ An MVP first, then small milestones. Each milestone is one feature branch and on
 Dates, "done when" criteria, the cut list and the risk register are in
 [docs/development-plan.md](docs/development-plan.md).
 
-| Milestone                     | Scope                                                                                                                                  |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **M0: Foundations** ✅        | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, ADRs 0001–0003                            |
-| **M0.5: Design** ✅           | Requirements and business rules, data model, real-time protocol, testing strategy, plan                                               |
+| Milestone                     | Scope                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **M0: Foundations** ✅        | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, ADRs 0001–0003                                |
+| **M0.5: Design** ✅           | Requirements and business rules, data model, real-time protocol, testing strategy, plan                                                    |
 | **M1: Backend foundation**    | Config check, structured logger + correlation ids, migrations, register / log in (JWT), boards and cards REST, add member. ADRs 0004, 0005 |
-| **M2: Real-time core**        | Socket.IO gateway, JWT handshake, join / leave + card events with acks, broadcasts, safe concurrent moves. ADR 0007                    |
-| **M3: Frontend → MVP**        | Board UI with drag-and-drop, React Query initial load, live socket updates, optimistic moves, reconnect. **Two users collaborate live** |
-| **M4: Roles & membership**    | Full owner / editor / viewer rules, member management, `accessChanged`, read-only UI. ADR 0006                                          |
-| **M5: Operational readiness** | `/health`, `/metrics`, full-stack docker-compose, GitHub Actions CI/CD with coverage gates + image push                                |
-| **M6: Hardening & docs**      | Presence, conflict notices, Playwright tests, load test with measured numbers, final diagrams                                         |
+| **M2: Real-time core**        | Socket.IO gateway, JWT handshake, join / leave + card events with acks, broadcasts, safe concurrent moves. ADR 0007                        |
+| **M3: Frontend → MVP**        | Board UI with drag-and-drop, React Query initial load, live socket updates, optimistic moves, reconnect. **Two users collaborate live**    |
+| **M4: Roles & membership**    | Full owner / editor / viewer rules, member management, `accessChanged`, read-only UI. ADR 0006                                             |
+| **M5: Operational readiness** | `/health`, `/metrics`, full-stack docker-compose, GitHub Actions CI/CD with coverage gates + image push                                    |
+| **M6: Hardening & docs**      | Presence, conflict notices, Playwright tests, load test with measured numbers, final diagrams                                              |
 
 ## Getting started
 

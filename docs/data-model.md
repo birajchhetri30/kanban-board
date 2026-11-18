@@ -61,16 +61,16 @@ In words:
 
 ## Constraints that protect the rules
 
-| Constraint                                                            | Rule it enforces                                                       |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `users.email` unique                                                  | One account per email                                                  |
-| `board_members` primary key `(board_id, user_id)`                     | A user is a member of a board at most once                             |
-| `board_members.role` check `IN ('owner','editor','viewer')`           | Only the three known roles                                             |
-| Partial unique index on `board_members (board_id) WHERE role = 'owner'` | **At most one owner per board.** The create-board transaction always adds one, so it's exactly one |
-| `columns` unique `(board_id, position)`                               | Column order is well defined                                           |
+| Constraint                                                               | Rule it enforces                                                                                          |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `users.email` unique                                                     | One account per email                                                                                     |
+| `board_members` primary key `(board_id, user_id)`                        | A user is a member of a board at most once                                                                |
+| `board_members.role` check `IN ('owner','editor','viewer')`              | Only the three known roles                                                                                |
+| Partial unique index on `board_members (board_id) WHERE role = 'owner'`  | **At most one owner per board.** The create-board transaction always adds one, so it's exactly one        |
+| `columns` unique `(board_id, position)`                                  | Column order is well defined                                                                              |
 | `cards` unique `(column_id, position)` **deferrable initially deferred** | **No two cards share a position.** The check runs at commit, so a move can renumber cards mid-transaction |
-| Foreign keys with `ON DELETE CASCADE`                                 | Deleting a board removes its columns, cards and memberships            |
-| Check constraints on title and name lengths                           | Same limits as the API validation, as a second line of defence         |
+| Foreign keys with `ON DELETE CASCADE`                                    | Deleting a board removes its columns, cards and memberships                                               |
+| Check constraints on title and name lengths                              | Same limits as the API validation, as a second line of defence                                            |
 
 ### A change from the brief
 

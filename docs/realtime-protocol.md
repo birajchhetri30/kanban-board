@@ -98,25 +98,25 @@ type Role = 'owner' | 'editor' | 'viewer';
 
 ### Client → server
 
-| Event        | Payload                                                         | Who        | Ack data                                     |
-| ------------ | --------------------------------------------------------------- | ---------- | -------------------------------------------- |
-| `joinBoard`  | `{ boardId }`                                                   | Any member | `{ presence: UserRef[] }`                    |
-| `leaveBoard` | `{ boardId }`                                                   | Any member | `{}`                                         |
-| `createCard` | `{ boardId, columnId, title, description? }`                    | Editor+    | `{ card: Card }`                             |
-| `moveCard`   | `{ boardId, cardId, toColumnId, position }`                     | Editor+    | `{ cardId, fromColumnId, toColumnId, position }` (position after clamping) |
-| `updateCard` | `{ boardId, cardId, title?, description? }` (at least one)      | Editor+    | `{ card: Card }`                             |
-| `deleteCard` | `{ boardId, cardId }`                                           | Editor+    | `{ cardId }`                                 |
+| Event        | Payload                                                    | Who        | Ack data                                                                   |
+| ------------ | ---------------------------------------------------------- | ---------- | -------------------------------------------------------------------------- |
+| `joinBoard`  | `{ boardId }`                                              | Any member | `{ presence: UserRef[] }`                                                  |
+| `leaveBoard` | `{ boardId }`                                              | Any member | `{}`                                                                       |
+| `createCard` | `{ boardId, columnId, title, description? }`               | Editor+    | `{ card: Card }`                                                           |
+| `moveCard`   | `{ boardId, cardId, toColumnId, position }`                | Editor+    | `{ cardId, fromColumnId, toColumnId, position }` (position after clamping) |
+| `updateCard` | `{ boardId, cardId, title?, description? }` (at least one) | Editor+    | `{ card: Card }`                                                           |
+| `deleteCard` | `{ boardId, cardId }`                                      | Editor+    | `{ cardId }`                                                               |
 
 ### Server → client
 
-| Event           | Payload                                                       | Sent to                                         |
-| --------------- | ------------------------------------------------------------- | ----------------------------------------------- |
-| `cardCreated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                   |
-| `cardMoved`     | `{ cardId, fromColumnId, toColumnId, position, by: UserRef }` | Board room, except the sender                   |
-| `cardUpdated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                   |
-| `cardDeleted`   | `{ cardId, columnId, by: UserRef }`                           | Board room, except the sender                   |
-| `presence`      | `{ boardId, users: UserRef[] }`                               | Board room, whenever someone joins or leaves    |
-| `accessChanged` | `{ boardId, role: Role \| null }`                             | Only the affected user's sockets                |
+| Event           | Payload                                                       | Sent to                                      |
+| --------------- | ------------------------------------------------------------- | -------------------------------------------- |
+| `cardCreated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                |
+| `cardMoved`     | `{ cardId, fromColumnId, toColumnId, position, by: UserRef }` | Board room, except the sender                |
+| `cardUpdated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                |
+| `cardDeleted`   | `{ cardId, columnId, by: UserRef }`                           | Board room, except the sender                |
+| `presence`      | `{ boardId, users: UserRef[] }`                               | Board room, whenever someone joins or leaves |
+| `accessChanged` | `{ boardId, role: Role \| null }`                             | Only the affected user's sockets             |
 
 - `by` says who made the change. The client uses it for conflict notices and for
   messages like "deleted by Bob".
@@ -139,11 +139,11 @@ change in that same order.
 
 ### Why this rule
 
-| Option                                                        | Good                                                         | Bad                                                                     |
-| ------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| **Last write wins** (chosen)                                  | Simple to build, test and explain. Always predictable. Fits moves well: the latest intent is usually the right one | A text edit can overwrite someone else's edit made a moment earlier |
-| Version check (optimistic concurrency): reject a stale write with `409` and make the user retry | Nothing is ever overwritten silently | More code on both sides. Annoying for drag-and-drop, where a retry rarely makes sense |
-| Automatic merging (OT / CRDT)                                 | Edits from both users are kept                               | Far too complex for the value here. Explicitly out of scope in the brief |
+| Option                                                                                          | Good                                                                                                               | Bad                                                                                   |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| **Last write wins** (chosen)                                                                    | Simple to build, test and explain. Always predictable. Fits moves well: the latest intent is usually the right one | A text edit can overwrite someone else's edit made a moment earlier                   |
+| Version check (optimistic concurrency): reject a stale write with `409` and make the user retry | Nothing is ever overwritten silently                                                                               | More code on both sides. Annoying for drag-and-drop, where a retry rarely makes sense |
+| Automatic merging (OT / CRDT)                                                                   | Edits from both users are kept                                                                                     | Far too complex for the value here. Explicitly out of scope in the brief              |
 
 Conflicts on the **same card within the same second** are rare on a team board, and moves
 are the most common change. The real cost is the text-edit case, so it gets extra

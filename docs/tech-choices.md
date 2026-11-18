@@ -26,11 +26,11 @@ with backoff, and NestJS supports it out of the box.
 
 **Considered instead.**
 
-| Option                      | Why not                                                                                                   |
-| --------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Raw WebSockets (`ws`)       | Rooms, acks, reconnects and heartbeats would all have to be written by hand                               |
-| Server-Sent Events          | Server → client only. Client changes would go over separate HTTP requests, so two channels to keep in sync |
-| Polling / long-polling      | Slower updates and wasted requests when nothing changes. Weaker fit for live drag-and-drop               |
+| Option                 | Why not                                                                                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Raw WebSockets (`ws`)  | Rooms, acks, reconnects and heartbeats would all have to be written by hand                                |
+| Server-Sent Events     | Server → client only. Client changes would go over separate HTTP requests, so two channels to keep in sync |
+| Polling / long-polling | Slower updates and wasted requests when nothing changes. Weaker fit for live drag-and-drop                 |
 
 The full comparison is in ADR 0005.
 
