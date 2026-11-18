@@ -42,6 +42,7 @@ export default defineConfig({
         'src/**/*.spec.ts',
         'src/main.ts', // boot only
         'src/database/migrate.ts', // CLI wrapper, exercised by the test setup
+        'src/database/seed.ts', // demo-data script, exercised by test/seed.e2e-spec.ts
         'src/database/migrations/**', // run by the test setup, not unit-testable
       ],
       reporter: ['text', 'json-summary', 'lcov'],

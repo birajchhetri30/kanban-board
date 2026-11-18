@@ -19,7 +19,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:unit": "vitest run --project unit",
     "db:migrate": "node --env-file-if-exists=../../.env src/database/migrate.ts",
-    "db:rollback": "node --env-file-if-exists=../../.env src/database/migrate.ts rollback"
+    "db:rollback": "node --env-file-if-exists=../../.env src/database/migrate.ts rollback",
+    "db:seed": "node --env-file-if-exists=../../.env src/database/seed.ts"
   },
   "dependencies": {
     "@kanban/shared": "*",
