@@ -22,6 +22,7 @@ import { BoardAccessService } from '../access/board-access.service.js';
 import { type AuthUser, TokenService } from '../auth/token.service.js';
 import { CardsService } from '../cards/cards.service.js';
 import { errorCodeFor, messageOf } from '../common/http-exception.filter.js';
+import { MetricsService, type SocketOutcome } from '../ops/metrics.service.js';
 import { BoardEvents } from './board-events.service.js';
 import {
   BoardRefDto,
@@ -52,6 +53,7 @@ export class BoardGateway
     private readonly access: BoardAccessService,
     private readonly cards: CardsService,
     private readonly events: BoardEvents,
+    private readonly metrics: MetricsService,
     private readonly logger: PinoLogger,
   ) {
     this.logger.setContext(BoardGateway.name);
@@ -74,6 +76,7 @@ export class BoardGateway
   }
 
   async handleConnection(socket: BoardSocket): Promise<void> {
+    this.metrics.socketConnected();
     await socket.join(userRoom(socket.data.user.id));
     // Rooms are already empty by the time 'disconnect' fires, so remember them now.
     socket.once('disconnecting', () => {
@@ -86,6 +89,7 @@ export class BoardGateway
   }
 
   async handleDisconnect(socket: BoardSocket): Promise<void> {
+    this.metrics.socketDisconnected();
     this.logger.info(
       { userId: socket.data.user?.id, socketId: socket.id },
       'socket disconnected',
@@ -206,13 +210,21 @@ export class BoardGateway
       async (): Promise<Ack<AckData[E]>> => {
         const started = performance.now();
         const durationMs = () => Math.round(performance.now() - started);
+        const record = (outcome: SocketOutcome) =>
+          this.metrics.recordSocketEvent(
+            event,
+            outcome,
+            (performance.now() - started) / 1000,
+          );
         try {
           const data = await handler(validatePayload(Dto, payload), user);
+          record('ok');
           this.logger.info({ durationMs: durationMs() }, 'socket event handled');
           return { ok: true, data };
         } catch (error) {
           const status = error instanceof HttpException ? error.getStatus() : 500;
           const code = errorCodeFor(status);
+          record(code === 'INTERNAL' ? 'error' : 'rejected');
           if (code === 'INTERNAL') {
             this.logger.error(
               { err: error, durationMs: durationMs() },
