@@ -1,10 +1,35 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { Module, ValidationPipe } from '@nestjs/common';
+import { APP_FILTER, APP_PIPE } from '@nestjs/core';
+import { AccessModule } from './access/access.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { BoardsModule } from './boards/boards.module.js';
+import { CardsModule } from './cards/cards.module.js';
+import { HttpExceptionFilter } from './common/http-exception.filter.js';
+import { AppConfigModule } from './config/config.module.js';
+import { DatabaseModule } from './database/database.module.js';
+import { LoggingModule } from './logging/logging.module.js';
 
 @Module({
-  imports: [],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [
+    AppConfigModule,
+    LoggingModule,
+    DatabaseModule,
+    AccessModule,
+    AuthModule,
+    BoardsModule,
+    CardsModule,
+  ],
+  providers: [
+    // Registered here (not in main.ts) so tests that build the app get them too.
+    {
+      provide: APP_PIPE,
+      useValue: new ValidationPipe({
+        whitelist: true, // strip unknown fields...
+        forbidNonWhitelisted: true, // ...and reject requests that send them
+        transform: true, // turn bodies into DTO instances (runs @Transform)
+      }),
+    },
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+  ],
 })
 export class AppModule {}

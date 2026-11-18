@@ -83,9 +83,10 @@ is only one.
 
 Positions are plain integers `0..n-1` inside each column. A move runs in one transaction:
 
-1. Lock the source and target columns (`SELECT … FOR UPDATE`, always in the same id
-   order so two moves can't deadlock). Concurrent moves touching the same column now wait
-   their turn, which is what makes "last write wins" well defined.
+1. Lock the board's column rows (`SELECT … FOR UPDATE`, always in position order, so two
+   transactions can't deadlock). Concurrent changes on the same board now wait their
+   turn, which is what makes "last write wins" well defined. Creating and deleting cards
+   take the same lock.
 2. Close the gap in the source column: cards after the old position move up by 1.
 3. Clamp the new position to `0..n` and open a gap in the target column: cards at or
    after it move down by 1.

@@ -10,7 +10,7 @@ This is the capstone project for a fullstack course. Features matter less than
 
 > **Status:** ✅ M0 foundations (monorepo, tooling, local Postgres, ADRs, diagrams) and
 > ✅ M0.5 design (requirements, data model, real-time protocol, testing strategy, plan).
-> 🚧 M1 backend foundation is next.
+> ✅ M1 backend foundation (auth, boards, members, cards REST, logging). 🚧 M2 real-time core is next.
 
 ## What this project demonstrates
 
@@ -51,7 +51,7 @@ extension. The phase labels show which phase builds each part.
 
 | Layer    | Tech                                                                                                            |
 | -------- | --------------------------------------------------------------------------------------------------------------- |
-| Backend  | NestJS 12, `@nestjs/websockets` + Socket.IO, Passport JWT, bcrypt, class-validator                              |
+| Backend  | NestJS 12, `@nestjs/websockets` + Socket.IO, JWT (`@nestjs/jwt`), bcrypt, class-validator                       |
 | Database | PostgreSQL 18, `knex` (query builder + migrations)                                                              |
 | Frontend | React 19, Vite, TypeScript, TanStack React Query, React Router, `socket.io-client`, `@dnd-kit`                  |
 | Testing  | Vitest, Supertest (API e2e), `socket.io-client` (gateway e2e), React Testing Library, Playwright                |
@@ -99,7 +99,7 @@ Dates, "done when" criteria, the cut list and the risk register are in
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **M0: Foundations** ✅        | Monorepo scaffold, TS / oxlint / Prettier, Postgres in docker-compose, architecture diagram, ADRs 0001–0003                                |
 | **M0.5: Design** ✅           | Requirements and business rules, data model, real-time protocol, testing strategy, plan                                                    |
-| **M1: Backend foundation**    | Config check, structured logger + correlation ids, migrations, register / log in (JWT), boards and cards REST, add member. ADRs 0004, 0005 |
+| **M1: Backend foundation** ✅ | Config check, structured logger + correlation ids, migrations, register / log in (JWT), boards and cards REST, add member. ADRs 0004, 0005 |
 | **M2: Real-time core**        | Socket.IO gateway, JWT handshake, join / leave + card events with acks, broadcasts, safe concurrent moves. ADR 0007                        |
 | **M3: Frontend → MVP**        | Board UI with drag-and-drop, React Query initial load, live socket updates, optimistic moves, reconnect. **Two users collaborate live**    |
 | **M4: Roles & membership**    | Full owner / editor / viewer rules, member management, `accessChanged`, read-only UI. ADR 0006                                             |
@@ -114,7 +114,11 @@ Dates, "done when" criteria, the cut list and the risk register are in
 cp .env.example .env     # local settings (git-ignored)
 npm install              # installs everything and builds @kanban/shared
 npm run db:up            # starts Postgres 18 and waits until it is healthy
+npm run db:migrate       # creates the tables
 ```
+
+Set `JWT_SECRET` in `.env` to a long random string (the API refuses to start with a
+missing or short one).
 
 Then, in separate terminals:
 
@@ -129,7 +133,8 @@ npm run dev:client       # http://localhost:5173
 | Script                            | What it does                                                  |
 | --------------------------------- | ------------------------------------------------------------- |
 | `npm run build`                   | Builds shared, then api and client                            |
-| `npm test`                        | Runs Vitest in every package                                  |
+| `npm test`                        | Runs Vitest in every package (API e2e tests need Postgres up) |
+| `npm run db:migrate`              | Applies database migrations to `DATABASE_URL`                 |
 | `npm run typecheck`               | Runs `tsc` in every package (Vitest does not type-check)      |
 | `npm run lint`                    | Runs oxlint in every package                                  |
 | `npm run format` / `format:check` | Formats / checks formatting with Prettier                     |
