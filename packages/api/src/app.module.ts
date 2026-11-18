@@ -8,6 +8,7 @@ import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { AppConfigModule } from './config/config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { LoggingModule } from './logging/logging.module.js';
+import { OpsModule } from './ops/ops.module.js';
 import { BoardEventsModule } from './realtime/board-events.service.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 
@@ -16,6 +17,7 @@ import { RealtimeModule } from './realtime/realtime.module.js';
     AppConfigModule,
     LoggingModule,
     DatabaseModule,
+    OpsModule,
     AccessModule,
     BoardEventsModule,
     AuthModule,

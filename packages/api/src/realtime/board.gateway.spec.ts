@@ -2,6 +2,7 @@ import type { PinoLogger } from 'nestjs-pino';
 import type { BoardAccessService } from '../access/board-access.service.js';
 import type { TokenService } from '../auth/token.service.js';
 import type { CardsService } from '../cards/cards.service.js';
+import type { MetricsService } from '../ops/metrics.service.js';
 import type { BoardEvents } from './board-events.service.js';
 import { BoardGateway } from './board.gateway.js';
 import type { BoardServer, BoardSocket } from './types.js';
@@ -24,11 +25,13 @@ function setup() {
   const access = { requireRole: vi.fn().mockResolvedValue('owner') };
   const cards = { create: vi.fn() };
   const events = { attach: vi.fn(), toBoard: vi.fn(), presence: vi.fn() };
+  const metrics = { recordSocketEvent: vi.fn() };
   const gateway = new BoardGateway(
     tokens as unknown as TokenService,
     access as unknown as BoardAccessService,
     cards as unknown as CardsService,
     events as unknown as BoardEvents,
+    metrics as unknown as MetricsService,
     logger as unknown as PinoLogger,
   );
   const socket = {
@@ -36,7 +39,7 @@ function setup() {
     data: { user: { id: 'u1', name: 'Alice' } },
     rooms: new Set([`board:${BOARD}`]),
   } as unknown as BoardSocket;
-  return { gateway, tokens, cards, logger, socket };
+  return { gateway, tokens, cards, logger, socket, metrics };
 }
 
 function middlewareOf(gateway: BoardGateway) {
@@ -50,7 +53,7 @@ function middlewareOf(gateway: BoardGateway) {
 
 describe('BoardGateway', () => {
   it('hides unexpected errors behind INTERNAL and logs them', async () => {
-    const { gateway, cards, logger, socket } = setup();
+    const { gateway, cards, logger, socket, metrics } = setup();
     cards.create.mockRejectedValue(new Error('db password is hunter2'));
 
     const ack = await gateway.createCard(socket, {
@@ -68,6 +71,11 @@ describe('BoardGateway', () => {
       },
     });
     expect(logger.error).toHaveBeenCalled();
+    expect(metrics.recordSocketEvent).toHaveBeenCalledWith(
+      'createCard',
+      'error',
+      expect.any(Number),
+    );
   });
 
   describe('handshake middleware', () => {

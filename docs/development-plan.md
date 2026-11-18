@@ -119,3 +119,16 @@ learned.
   member stops receiving updates and can't rejoin, and that a lowered role applies to the
   very next event. 166 API tests and 65 frontend tests. No surprises: putting the role
   check in one service in M1 meant M4 only added endpoints and UI.
+- **M5 (operational readiness).** Delivered `/health` (Terminus, a Postgres check with a
+  2-second timeout, `503` with the reason), `/metrics` (prom-client: HTTP latency and error
+  counts by route pattern, socket event latency and failures, open connections, Node
+  defaults), multi-stage Dockerfiles (the API runs as a non-root user and migrates on
+  start; the client is served by nginx, which also forwards `/api` and the WebSocket
+  upgrade), a one-command `docker compose up`, a GitHub Actions pipeline (format, lint,
+  typecheck, both coverage gates, images built on every PR and pushed to GHCR from
+  `main`), a demo seed script, and `docs/operations.md`. Found by running the real image:
+  knex records migration file names **with their extension**, so a database migrated
+  from source (`.ts`) looked "corrupt" to the built image (`.js`). A small migration
+  source now records names without the extension, and the two local databases were
+  updated in place. Nest also answers unknown paths with a catch-all route, which the
+  metrics now count as `unmatched` instead of creating a label per URL.

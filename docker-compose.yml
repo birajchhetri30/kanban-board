@@ -1,6 +1,7 @@
-# Local development stack.
-# Phase 0: Postgres only. The api and client services are added in Phase 5
-# (full Dockerization: `docker compose up` starts frontend + backend + Postgres).
+# The whole stack with one command:
+#   docker compose up --build        → http://localhost:8080
+# Works without a .env file (local defaults below); copy .env.example to .env to change them.
+# For development, `npm run db:up` starts only Postgres and you run api/client with npm.
 
 name: kanban-board
 
@@ -25,6 +26,46 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: packages/api/Dockerfile
+    container_name: kanban-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgres://${POSTGRES_USER:-kanban}:${POSTGRES_PASSWORD:-kanban}@postgres:5432/${POSTGRES_DB:-kanban}
+      # The default is for local use only. Set a long random JWT_SECRET anywhere else.
+      JWT_SECRET: ${JWT_SECRET:-local-only-secret-change-me-before-deploying-anywhere}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CORS_ORIGIN: http://localhost:${CLIENT_PORT:-8080}
+    ports:
+      # Published for /health and /metrics; the browser goes through the client's nginx.
+      - '${API_PORT:-3000}:3000'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://localhost:3000/health']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  client:
+    build:
+      context: .
+      dockerfile: packages/client/Dockerfile
+    container_name: kanban-client
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${CLIENT_PORT:-8080}:80'
 
 volumes:
   postgres-data:
