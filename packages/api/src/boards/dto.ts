@@ -24,3 +24,8 @@ export class AddMemberDto {
   @IsIn(['editor', 'viewer'])
   role: 'editor' | 'viewer' = 'editor';
 }
+
+export class ChangeRoleDto {
+  @IsIn(['editor', 'viewer'], { message: 'role must be editor or viewer' })
+  role: 'editor' | 'viewer';
+}
