@@ -78,3 +78,13 @@ learned.
   `boards.owner_id`), columns are fixed for this version, every socket event is
   acknowledged with one error format, a new `accessChanged` event handles losing access,
   and RBAC moved after the MVP (the brief already ranks it below the eight requirements).
+- **M1 (backend foundation).** Delivered config validation, JSON logging with correlation
+  ids, the schema, auth, boards / members / cards REST, and 123 tests (unit + e2e on real
+  Postgres, 99% line coverage). Changes from the plan: moves lock **all columns of the
+  board** rather than just the source and target, which is simpler, deadlock-free and fast
+  enough at this scale (ADR 0004). `bcryptjs` (pure JavaScript) is used instead of the
+  native `bcrypt`, to avoid native builds in Docker and on Windows. JWT checks use a small
+  custom guard instead of Passport, and the same token check will serve the socket
+  handshake. Learned: pino-http only adds the request id to log lines when told to
+  (`customProps`), which was caught by reading real log output, not by tests. A logging
+  test is added in M6.
