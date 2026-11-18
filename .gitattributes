@@ -1,0 +1,6 @@
+# Use LF everywhere so Prettier, Docker and CI see the same files on every OS.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ico binary
