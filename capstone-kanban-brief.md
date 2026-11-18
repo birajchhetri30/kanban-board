@@ -20,14 +20,14 @@ The capstone's real goal is **real-time, bidirectional communication over WebSoc
 NestJS Gateways**, plus a rigorous set of non-functional requirements. The domain is just
 a vehicle. This project preserves all of that:
 
-| Chat concept (default) | Kanban equivalent (this project) |
-| --- | --- |
-| Chat room | Board |
-| Join / leave room | Join / leave board |
+| Chat concept (default)           | Kanban equivalent (this project)             |
+| -------------------------------- | -------------------------------------------- |
+| Chat room                        | Board                                        |
+| Join / leave room                | Join / leave board                           |
 | Send message → broadcast to room | Move/create/update card → broadcast to board |
-| JWT handshake on connect | JWT handshake on connect (unchanged) |
+| JWT handshake on connect         | JWT handshake on connect (unchanged)         |
 
-The WebSocket-vs-polling ADR is actually *stronger* here, because live card movement and
+The WebSocket-vs-polling ADR is actually _stronger_ here, because live card movement and
 presence make the case for push-based transport clearer than request/response polling.
 
 ## 3. Tech stack (mirrors the course monorepo, built from scratch in this repo)
@@ -36,24 +36,28 @@ presence make the case for push-based transport clearer than request/response po
 > auth, logging, health and metrics are all built here from scratch, following the same
 > stack and conventions.
 
-**Backend — `packages/api` (NestJS 10)**
-- NestJS 10 (`@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`)
+**Backend — `packages/api` (NestJS 12)**
+
+- NestJS 12 (latest; the course repo used 10) (`@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`)
 - **Real-time:** `@nestjs/websockets` + `@nestjs/platform-socket.io` with `socket.io`
 - Auth: `@nestjs/jwt`, `@nestjs/passport`, `passport-jwt`, `bcrypt`
 - DB: PostgreSQL via `knex` + `pg` (migrations with `knex migrate:*`)
 - Health: `@nestjs/terminus` (`/health` with DB ping)
 - Metrics: `prom-client` (`/metrics` — request latency + error counts)
 - Validation: `class-validator`, `class-transformer`
-- Tests: Jest + `ts-jest` (unit `*.spec.ts`), `supertest` (e2e)
+- Tests: Vitest (unit `*.spec.ts`, ships with Nest 12; replaces the course's Jest), `supertest` (e2e `*.e2e-spec.ts`)
+- Lint: oxlint (ships with Nest 12 and Vite; replaces ESLint). TypeScript 6 across all packages
 
 **Frontend — `packages/client` (React 19 + Vite)**
+
 - React 19, Vite 8, TypeScript
 - Data fetching/cache: `@tanstack/react-query`
 - Routing: `react-router` v8
 - **Real-time:** `socket.io-client`
-- Tests: Jest + `@testing-library/react`, Playwright (e2e), Storybook + a11y
+- Tests: Vitest + `@testing-library/react`, Playwright (e2e), Storybook + a11y
 
 **Infra**
+
 - `docker-compose.yml` bringing up **frontend + backend + Postgres** with one command
 - GitHub Actions CI/CD (test → build → push image to a registry)
 
@@ -80,6 +84,7 @@ sender's board role: `joinBoard` requires membership (any role); card mutations 
 `editor` or `owner`.
 
 **Client → Server events**
+
 - `joinBoard` `{ boardId }` — subscribe the socket to that board's room
 - `leaveBoard` `{ boardId }`
 - `createCard` `{ boardId, columnId, title }`
@@ -88,6 +93,7 @@ sender's board role: `joinBoard` requires membership (any role); card mutations 
 - `deleteCard` `{ boardId, cardId }`
 
 **Server → Client events (broadcast to the board room, sender excluded where sensible)**
+
 - `cardCreated` `{ card }`
 - `cardMoved` `{ cardId, toColumnId, position }`
 - `cardUpdated` `{ card }`

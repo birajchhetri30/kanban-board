@@ -1,0 +1,29 @@
+{
+  "name": "kanban-board",
+  "private": true,
+  "description": "Collaborative real-time Kanban board (NestJS + React + Socket.IO)",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "postinstall": "npm run build -w @kanban/shared",
+    "dev:shared": "npm run dev -w @kanban/shared",
+    "dev:api": "npm run start:dev -w @kanban/api",
+    "dev:client": "npm run dev -w @kanban/client",
+    "build": "npm run build -w @kanban/shared && npm run build -w @kanban/api -w @kanban/client",
+    "test": "npm test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:reset": "docker compose down -v && docker compose up -d --wait postgres"
+  },
+  "devDependencies": {
+    "prettier": "^3.9.0"
+  }
+}
