@@ -1,0 +1,328 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { FakeSocket } from '../test/fakeSocket';
+import { alice, bob, card, makeBoard } from '../test/fixtures';
+import { mockApi, renderApp } from '../test/render';
+
+const bobRef = { id: bob.id, name: bob.name };
+
+function setup(role: 'owner' | 'editor' | 'viewer' = 'owner', extra = {}) {
+  const fetchMock = mockApi({
+    'GET /boards/board-1': makeBoard(role),
+    'GET /boards': [],
+    'GET /boards/board-1/members': [
+      { user: alice, role: 'owner' },
+      { user: bob, role: 'editor' },
+    ],
+    ...extra,
+  });
+  const socket = new FakeSocket();
+  const app = renderApp('/boards/board-1', { socket });
+  return { ...app, fetchMock };
+}
+
+const column = (name: string) => within(screen.getByRole('region', { name }));
+const boardLoads = (fetchMock: ReturnType<typeof mockApi>) =>
+  fetchMock.mock.calls.filter(([url]) => url === '/api/boards/board-1').length;
+
+describe('BoardPage', () => {
+  it('shows the columns and cards in order and joins the board', async () => {
+    const { socket } = setup();
+    expect(await screen.findByRole('heading', { name: 'Sprint 1' })).toBeInTheDocument();
+    expect(
+      column('To Do')
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      expect.stringContaining('Card A'),
+      expect.stringContaining('Card B'),
+      expect.stringContaining('Card C'),
+    ]);
+    expect(column('Done').queryAllByRole('listitem')).toHaveLength(0);
+    expect(socket.sentEvents('joinBoard')).toEqual([{ boardId: 'board-1' }]);
+  });
+
+  it('is read-only for viewers', async () => {
+    setup('viewer');
+    await screen.findByRole('heading', { name: 'Sprint 1' });
+    expect(screen.getByText(/You are a viewer/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: '+ Add a card' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Move card/ })).not.toBeInTheDocument();
+  });
+
+  it('shows changes made by other people as they happen', async () => {
+    const { socket, queryClient, fetchMock } = setup();
+    await screen.findByText('Card A');
+    // Let the reload after joining finish (the fake API doesn't know about these changes).
+    await waitFor(() => expect(boardLoads(fetchMock)).toBe(2));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+
+    act(() =>
+      socket.serverEmit('cardCreated', {
+        card: card('x', 'col-done', 0, 'From Bob'),
+        by: bobRef,
+      }),
+    );
+    expect(await column('Done').findByText('From Bob')).toBeInTheDocument();
+
+    act(() =>
+      socket.serverEmit('cardMoved', {
+        cardId: 'a',
+        fromColumnId: 'col-todo',
+        toColumnId: 'col-doing',
+        position: 1,
+        by: bobRef,
+      }),
+    );
+    expect(await column('In Progress').findByText('Card A')).toBeInTheDocument();
+
+    act(() =>
+      socket.serverEmit('cardUpdated', {
+        card: { ...card('b', 'col-todo', 0), title: 'B renamed' },
+        by: bobRef,
+      }),
+    );
+    expect(await screen.findByText('B renamed')).toBeInTheDocument();
+
+    act(() =>
+      socket.serverEmit('cardDeleted', { cardId: 'c', columnId: 'col-todo', by: bobRef }),
+    );
+    await waitFor(() => expect(screen.queryByText('Card C')).not.toBeInTheDocument());
+  });
+
+  it('adds a card through the socket and shows the acknowledged card', async () => {
+    const { socket, user } = setup();
+    socket.respond('createCard', (p) => ({
+      ok: true,
+      data: { card: card('new', p.columnId, 0, p.title) },
+    }));
+    await screen.findByText('Card A');
+
+    await user.click(column('Done').getByRole('button', { name: '+ Add a card' }));
+    await user.type(screen.getByLabelText('New card in Done'), 'Ship it{Enter}');
+
+    expect(socket.sentEvents('createCard')).toEqual([
+      { boardId: 'board-1', columnId: 'col-done', title: 'Ship it' },
+    ]);
+    expect(await column('Done').findByText('Ship it')).toBeInTheDocument();
+  });
+
+  it('shows presence and a reconnecting banner; after reconnecting it rejoins and reloads', async () => {
+    const { socket, fetchMock } = setup();
+    socket.respond('joinBoard', () => ({
+      ok: true,
+      data: { presence: [alice, bobRef] },
+    }));
+    await screen.findByText('Card A');
+    act(() =>
+      socket.serverEmit('presence', { boardId: 'board-1', users: [alice, bobRef] }),
+    );
+    expect(screen.getByTitle('Alice Smith (you)')).toHaveTextContent('AS');
+    expect(screen.getByTitle('Bob')).toBeInTheDocument();
+
+    act(() => socket.drop());
+    expect(await screen.findByText(/Reconnecting/)).toBeInTheDocument();
+    expect(screen.queryByTitle('Bob')).not.toBeInTheDocument();
+
+    const loadsBefore = boardLoads(fetchMock);
+    act(() => socket.reconnect());
+    await waitFor(() =>
+      expect(screen.queryByText(/Reconnecting/)).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(boardLoads(fetchMock)).toBeGreaterThan(loadsBefore));
+    expect(socket.sentEvents('joinBoard')).toHaveLength(2);
+  });
+
+  it('ignores presence for other boards', async () => {
+    const { socket } = setup();
+    await screen.findByText('Card A');
+    act(() => socket.serverEmit('presence', { boardId: 'other', users: [bobRef] }));
+    expect(screen.queryByTitle('Bob')).not.toBeInTheDocument();
+  });
+
+  it('leaves the board when access is lost', async () => {
+    const { socket, router } = setup();
+    await screen.findByText('Card A');
+    act(() => socket.serverEmit('accessChanged', { boardId: 'board-1', role: null }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/boards'));
+    expect(
+      screen.getByText('You no longer have access to this board'),
+    ).toBeInTheDocument();
+  });
+
+  it('switches to read-only when the role is lowered', async () => {
+    const { socket } = setup('editor');
+    await screen.findByText('Card A');
+    act(() =>
+      socket.serverEmit('accessChanged', { boardId: 'other-board', role: 'viewer' }),
+    );
+    expect(screen.queryByText(/You are a viewer/)).not.toBeInTheDocument();
+    act(() => socket.serverEmit('accessChanged', { boardId: 'board-1', role: 'viewer' }));
+    expect(await screen.findByText(/You are a viewer/)).toBeInTheDocument();
+    expect(screen.getByText('Your role on this board is now viewer')).toBeInTheDocument();
+  });
+
+  it('leaves when joining is refused', async () => {
+    mockApi({ 'GET /boards/board-1': makeBoard(), 'GET /boards': [] });
+    const socket = new FakeSocket();
+    socket.respond('joinBoard', () => ({
+      ok: false,
+      error: { code: 'NOT_FOUND', message: 'Board not found', correlationId: 'c' },
+    }));
+    const { router } = renderApp('/boards/board-1', { socket });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/boards'));
+  });
+
+  it('explains a board that does not exist', async () => {
+    mockApi({
+      'GET /boards/board-1': {
+        status: 404,
+        body: { code: 'NOT_FOUND', message: 'Board not found' },
+      },
+    });
+    renderApp('/boards/board-1');
+    expect(
+      await screen.findByText(/does not exist, or you are not a member/),
+    ).toBeInTheDocument();
+  });
+
+  describe('card dialog', () => {
+    it('edits a card and sends only what changed', async () => {
+      const { socket, user } = setup();
+      socket.respond('updateCard', (p) => ({
+        ok: true,
+        data: {
+          card: {
+            ...card('a', 'col-todo', 0, 'Card A'),
+            description: p.description ?? '',
+          },
+        },
+      }));
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      const dialog = screen.getByRole('dialog');
+      await user.type(within(dialog).getByLabelText('Description'), 'More details');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+
+      expect(socket.sentEvents('updateCard')).toEqual([
+        { boardId: 'board-1', cardId: 'a', description: 'More details' },
+      ]);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('does not send anything when nothing changed, and closes on Escape', async () => {
+      const { socket, user } = setup();
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(socket.sentEvents('updateCard')).toEqual([]);
+
+      await user.click(screen.getByRole('button', { name: 'Card B' }));
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('deletes a card after confirming', async () => {
+      const { socket, user } = setup();
+      await user.click(await screen.findByRole('button', { name: 'Card B' }));
+      await user.click(screen.getByRole('button', { name: 'Delete' }));
+      await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      expect(socket.sentEvents('deleteCard')).toEqual([
+        { boardId: 'board-1', cardId: 'b' },
+      ]);
+      await waitFor(() => expect(screen.queryByText('Card B')).not.toBeInTheDocument());
+    });
+
+    it('warns when someone else edits the open card, and can load their version', async () => {
+      const { socket, user } = setup();
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      act(() =>
+        socket.serverEmit('cardUpdated', {
+          card: { ...card('a', 'col-todo', 0, 'Card A'), description: 'Bob was here' },
+          by: bobRef,
+        }),
+      );
+      expect(await screen.findByText(/Bob just updated this card/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Load their version' }));
+      expect(screen.getByLabelText('Description')).toHaveValue('Bob was here');
+      expect(screen.queryByText(/Bob just updated this card/)).not.toBeInTheDocument();
+    });
+
+    it('closes with a message when someone deletes the open card', async () => {
+      const { socket, user } = setup();
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      act(() =>
+        socket.serverEmit('cardDeleted', {
+          cardId: 'a',
+          columnId: 'col-todo',
+          by: bobRef,
+        }),
+      );
+      expect(await screen.findByText('Bob deleted this card')).toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('is read-only for viewers', async () => {
+      const { user } = setup('viewer');
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      expect(screen.getByText('No description.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('members panel', () => {
+    it('lists members, and lets the owner add one', async () => {
+      const { user, fetchMock } = setup('owner', {
+        'POST /boards/board-1/members': (body: unknown) => {
+          expect(body).toEqual({ email: 'carol@example.com', role: 'viewer' });
+          return {
+            user: { id: 'c', email: 'carol@example.com', name: 'Carol' },
+            role: 'viewer',
+          };
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      const panel = screen.getByRole('complementary', { name: 'Members' });
+      expect(await within(panel).findByText('Bob')).toBeInTheDocument();
+
+      await user.type(within(panel).getByLabelText(/Email/), 'carol@example.com');
+      await user.selectOptions(within(panel).getByLabelText('Role'), 'viewer');
+      await user.click(within(panel).getByRole('button', { name: 'Add member' }));
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(
+          true,
+        ),
+      );
+      await user.click(within(panel).getByRole('button', { name: 'Close members' }));
+      expect(
+        screen.queryByRole('complementary', { name: 'Members' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('shows why adding failed, and hides the form from non-owners', async () => {
+      const { user } = setup('owner', {
+        'POST /boards/board-1/members': {
+          status: 404,
+          body: { code: 'NOT_FOUND', message: 'No account uses this email' },
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      await user.type(screen.getByLabelText(/Email/), 'nobody@example.com');
+      await user.click(screen.getByRole('button', { name: 'Add member' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'No account uses this email',
+      );
+    });
+
+    it('has no add form for editors', async () => {
+      const { user } = setup('editor');
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      expect(await screen.findByText('Bob')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: 'Add member' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+});

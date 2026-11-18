@@ -97,3 +97,18 @@ learned.
   unbound `emitWithAck` loses `this` (a test-helper bug, not a server bug), and
   `@InjectPinoLogger` depends on module import order, so the gateway injects `PinoLogger`
   and sets its context instead.
+- **M3 (frontend, MVP reached).** Delivered login / register, the board list, and the
+  board page: drag-and-drop with `@dnd-kit` (mouse and keyboard), live updates, optimistic
+  moves with undo, presence, a reconnecting banner, the card dialog with the "someone else
+  updated this card" banner, and the members panel. 63 frontend tests (98% line coverage).
+  Checked by hand in the browser: a second user's changes appear live, and after stopping
+  the API, writing to the database directly and restarting the API, the client
+  reconnected and showed the change. Problems found and fixed: (1) a broadcast arriving
+  while a board load was in flight could be overwritten by the older response, so the
+  client now cancels and restarts that load; (2) on the first load React Query reuses the
+  running request instead of starting a new one, so "reload" always cancels first; (3)
+  logging in as someone else in another tab would have mixed two accounts, so the tabs
+  now follow each other through the `storage` event; (4) Node 26's own `localStorage`
+  global hid jsdom's in tests. The React lint rules also caught state set inside
+  effects, `Date.now()` during render and refs read during render; each was fixed in the
+  code, not silenced.
