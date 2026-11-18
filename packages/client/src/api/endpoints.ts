@@ -19,6 +19,13 @@ export const api = {
       method: 'POST',
       body: { email, role },
     }),
+  changeMemberRole: (boardId: string, userId: string, role: 'editor' | 'viewer') =>
+    apiFetch<Member>(`/boards/${boardId}/members/${userId}`, {
+      method: 'PATCH',
+      body: { role },
+    }),
+  removeMember: (boardId: string, userId: string) =>
+    apiFetch<void>(`/boards/${boardId}/members/${userId}`, { method: 'DELETE' }),
 };
 
 /** React Query cache keys, in one place so invalidation can't miss a typo. */

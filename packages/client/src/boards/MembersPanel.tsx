@@ -1,10 +1,12 @@
-import type { Role } from '@kanban/shared';
+import type { Member, Role } from '@kanban/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
 
-/** Who's on the board. The owner can add people by email. */
+type MemberRole = 'editor' | 'viewer';
+
+/** Who's on the board. The owner can add people, change their role and remove them. */
 export function MembersPanel({
   boardId,
   role,
@@ -20,20 +22,35 @@ export function MembersPanel({
     queryFn: () => api.listMembers(boardId),
   });
   const [email, setEmail] = useState('');
-  const [newRole, setNewRole] = useState<'editor' | 'viewer'>('editor');
+  const [newRole, setNewRole] = useState<MemberRole>('editor');
+  const isOwner = role === 'owner';
+
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.members(boardId) });
 
   const add = useMutation({
     mutationFn: () => api.addMember(boardId, email.trim(), newRole),
     onSuccess: () => {
       setEmail('');
-      void queryClient.invalidateQueries({ queryKey: queryKeys.members(boardId) });
+      void refresh();
     },
+  });
+  const changeRole = useMutation({
+    mutationFn: ({ userId, to }: { userId: string; to: MemberRole }) =>
+      api.changeMemberRole(boardId, userId, to),
+    onSettled: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: (userId: string) => api.removeMember(boardId, userId),
+    onSettled: refresh,
   });
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     if (email.trim()) add.mutate();
   };
+
+  const failure = changeRole.error ?? remove.error;
 
   return (
     <aside className="members-panel" aria-label="Members">
@@ -51,16 +68,21 @@ export function MembersPanel({
       {members.isPending && <p className="muted">Loading…</p>}
       <ul className="member-list">
         {members.data?.map((m) => (
-          <li key={m.user.id}>
-            <span>
-              <strong>{m.user.name}</strong>
-              <span className="muted"> {m.user.email}</span>
-            </span>
-            <span className={`role-badge role-${m.role}`}>{m.role}</span>
-          </li>
+          <MemberRow
+            key={m.user.id}
+            member={m}
+            editable={isOwner && m.role !== 'owner'}
+            onChangeRole={(to) => changeRole.mutate({ userId: m.user.id, to })}
+            onRemove={() => remove.mutate(m.user.id)}
+          />
         ))}
       </ul>
-      {role === 'owner' && (
+      {failure && (
+        <p className="form-error" role="alert">
+          {errorMessage(failure)}
+        </p>
+      )}
+      {isOwner && (
         <form className="member-form" onSubmit={onSubmit}>
           <h3>Add a member</h3>
           <label>
@@ -76,7 +98,7 @@ export function MembersPanel({
             Role
             <select
               value={newRole}
-              onChange={(e) => setNewRole(e.target.value as 'editor' | 'viewer')}
+              onChange={(e) => setNewRole(e.target.value as MemberRole)}
             >
               <option value="editor">Editor (can change cards)</option>
               <option value="viewer">Viewer (read-only)</option>
@@ -93,5 +115,57 @@ export function MembersPanel({
         </form>
       )}
     </aside>
+  );
+}
+
+function MemberRow({
+  member,
+  editable,
+  onChangeRole,
+  onRemove,
+}: {
+  member: Member;
+  editable: boolean;
+  onChangeRole: (role: MemberRole) => void;
+  onRemove: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const { user, role } = member;
+
+  return (
+    <li className="member-row">
+      <span className="member-who">
+        <strong>{user.name}</strong>
+        <span className="muted">{user.email}</span>
+      </span>
+      {editable ? (
+        <span className="member-actions">
+          <select
+            aria-label={`Role of ${user.name}`}
+            value={role}
+            onChange={(e) => onChangeRole(e.target.value as MemberRole)}
+          >
+            <option value="editor">editor</option>
+            <option value="viewer">viewer</option>
+          </select>
+          {confirming ? (
+            <button type="button" className="button-danger" onClick={onRemove}>
+              Remove {user.name}?
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="button-ghost"
+              aria-label={`Remove ${user.name}`}
+              onClick={() => setConfirming(true)}
+            >
+              Remove
+            </button>
+          )}
+        </span>
+      ) : (
+        <span className={`role-badge role-${role}`}>{role}</span>
+      )}
+    </li>
   );
 }
