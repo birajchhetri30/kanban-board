@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
+import { AppConfig } from './config/app-config.service.js';
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
-}
-await bootstrap();
+// Logs written during startup are held until the JSON logger is ready.
+const app = configureApp(await NestFactory.create(AppModule, { bufferLogs: true }));
+await app.listen(app.get(AppConfig).get('PORT'));
