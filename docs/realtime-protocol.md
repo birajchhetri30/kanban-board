@@ -9,6 +9,10 @@ Why WebSockets instead of polling or SSE is decided in ADR 0005.
 
 ## 1. The overall flow
 
+![One card move, end to end](diagrams/realtime-move-flow.drawio.svg)
+
+The same flow as a sequence diagram:
+
 ```mermaid
 sequenceDiagram
     autonumber

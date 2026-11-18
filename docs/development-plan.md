@@ -132,3 +132,11 @@ learned.
   source now records names without the extension, and the two local databases were
   updated in place. Nest also answers unknown paths with a catch-all route, which the
   metrics now count as `unmatched` instead of creating a label per URL.
+- **M6 (hardening and docs).** Delivered a logging test (log lines are JSON, carry the
+  correlation id and contain no passwords or tokens), two Playwright tests with three
+  people in separate browser contexts on the real Docker stack (live create and drag, a
+  viewer who can't edit, a removed member sent back to their boards), a CI job that runs
+  them, the load test (all targets met: broadcast p95 14 ms against 250 ms, board load
+  p95 9 ms against 300 ms, every client received every event), and the final draw.io
+  diagrams (architecture, move flow, data model, CI/CD). Presence and conflict notices,
+  planned for M6, had already landed in M2 and M3. Nothing was cut from the plan.

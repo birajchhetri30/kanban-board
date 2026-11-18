@@ -10,9 +10,9 @@ This is the capstone project for a fullstack course. Features matter less than
 
 > **Status:** ✅ M0 foundations (monorepo, tooling, local Postgres, ADRs, diagrams) and
 > ✅ M0.5 design (requirements, data model, real-time protocol, testing strategy, plan).
-> ✅ M1 backend, ✅ M2 real-time, ✅ M3 frontend (**MVP: two users collaborate live**),
-> ✅ M4 roles and membership, ✅ M5 operational readiness (health, metrics, Docker, CI/CD).
-> 🚧 M6 hardening and final docs is next.
+> ✅ All milestones done (M0–M6). 176 API tests (99.8% lines), 65 client tests (97.8%),
+> 2 browser tests on the Docker stack, and a load test: broadcast p95 **14 ms** with 50
+> clients on a board (target 250 ms). See [measured results](docs/testing-strategy.md#results-2026-11-18-one-api-container-docker-desktop-on-a-windows-laptop).
 
 ## What this project demonstrates
 
@@ -45,9 +45,15 @@ Measurable targets (concurrency, latency, recovery, coverage) are listed in
 
 ![System architecture](docs/diagrams/architecture.drawio.svg)
 
-The diagram is a `.drawio.svg`: GitHub renders it like an image, and it opens fully
+The diagrams are `.drawio.svg` files: GitHub renders them like images, and they open fully
 editable in [draw.io](https://app.diagrams.net) or the VS Code _Draw.io Integration_
-extension. The phase labels show which phase builds each part.
+extension.
+
+| One card move, end to end                                 | Data model                                         |
+| --------------------------------------------------------- | -------------------------------------------------- |
+| ![Move flow](docs/diagrams/realtime-move-flow.drawio.svg) | ![Data model](docs/diagrams/data-model.drawio.svg) |
+
+More: [CI/CD pipeline](docs/diagrams/ci-cd.drawio.svg) · [monorepo packages](docs/diagrams/monorepo-packages.drawio.svg).
 
 ## Tech stack
 
@@ -158,6 +164,8 @@ npm run dev:client       # http://localhost:5173
 | `npm test`                        | Runs Vitest in every package (API e2e tests need Postgres up) |
 | `npm run db:migrate`              | Applies database migrations to `DATABASE_URL`                 |
 | `npm run db:seed`                 | Adds the demo board and accounts (does nothing if present)    |
+| `npm run test:e2e:browser`        | Playwright tests against a running stack (`E2E_BASE_URL`)     |
+| `node scripts/load-test.mjs`      | Load test against a running API (`API_URL`)                   |
 | `npm run typecheck`               | Runs `tsc` in every package (Vitest does not type-check)      |
 | `npm run lint`                    | Runs oxlint in every package                                  |
 | `npm run format` / `format:check` | Formats / checks formatting with Prettier                     |
@@ -182,4 +190,6 @@ Run one package script with `-w`, e.g. `npm run test:e2e -w @kanban/api`.
 - [Operations](docs/operations.md): running, configuration, health, metrics, logs, CI/CD
 - [Architecture Decision Records](ADR/README.md)
 - Diagrams: [system architecture](docs/diagrams/architecture.drawio.svg) ·
+  [card move flow](docs/diagrams/realtime-move-flow.drawio.svg) ·
+  [data model](docs/diagrams/data-model.drawio.svg) · [CI/CD](docs/diagrams/ci-cd.drawio.svg) ·
   [monorepo packages](docs/diagrams/monorepo-packages.drawio.svg)

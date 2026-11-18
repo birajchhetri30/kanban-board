@@ -72,16 +72,32 @@ the suite and tables are emptied between tests, so tests never depend on each ot
 
 ## 6. Performance check
 
-A small script (`scripts/load-test`) run against the Docker stack:
+`node scripts/load-test.mjs`, run against the Docker stack:
 
-1. Creates test users and one board, and adds them as members.
-2. Opens 50 socket connections to the board (and 150 more on other boards).
-3. One client sends 200 moves. Each move includes the time the server received it, and
-   every other client records when the broadcast arrived.
-4. Prints p50 / p95 / max latency and checks that every client received every event.
+1. Creates test users and one board, adds them as members, and creates 200 cards.
+2. Opens 50 socket connections to the board, and 150 more on other boards as background
+   load.
+3. One client sends 200 moves, one after another. Every other client on the board records
+   when each broadcast arrives. The latency is measured **from the moment the sender
+   emits** (all clients run in one process, so they share a clock). That is stricter than
+   the target, which starts when the server receives the event.
+4. Prints p50 / p95 / p99 / max latency, checks that every client received every event,
+   and times 50 `GET /boards/:id` requests on the 200-card board.
 
-The numbers go in the README. If a target is missed, the result and a likely reason are
-recorded there too.
+### Results (2026-11-18, one API container, Docker Desktop on a Windows laptop)
+
+| Measure                                                    | Target       | Result                                                                    |
+| ---------------------------------------------------------- | ------------ | ------------------------------------------------------------------------- |
+| Broadcast latency, 50 clients on the board + 150 elsewhere | p95 < 250 ms | **p50 10.7 ms, p95 14.1 ms, p99 16.9 ms, max 21.9 ms** (9,800 deliveries) |
+| Sender's acknowledgement round trip                        | (none)       | p95 14.8 ms                                                               |
+| Every client received every event                          | all          | **49 / 49 clients received all 200 moves**                                |
+| `GET /boards/:id` with 200 cards                           | p95 < 300 ms | **p50 6.6 ms, p95 8.8 ms**                                                |
+| Recovery after an API restart                              | < 5 s        | About 3 s in the manual check (Socket.IO starts retrying after 1 s)       |
+
+All targets are met with a wide margin. The numbers come from a single laptop, so they
+show the design has headroom, not what a production network would add. They also confirm
+the assumption in ADR 0004 that locking a whole board per change is fast enough at this
+scale.
 
 ## 7. Manual demo checklist
 

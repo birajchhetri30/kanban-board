@@ -24,6 +24,9 @@ a developer laptop. They are checked in milestone M6 with a small load script (s
 [testing-strategy.md §6](testing-strategy.md#6-performance-check)). If a target is missed,
 the measured number and the reason are recorded instead of being hidden.
 
+**Measured in M6: all targets met** (broadcast p95 14 ms, board load p95 9 ms, every
+client received every event). Details are in [testing-strategy.md §6](testing-strategy.md#results-2026-11-18-one-api-container-docker-desktop-on-a-windows-laptop).
+
 | Area            | Target                                                                                                                                          | How it is checked                       |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Concurrency     | **50** clients connected to one board, **200** sockets in total across boards                                                                   | Load script                             |
