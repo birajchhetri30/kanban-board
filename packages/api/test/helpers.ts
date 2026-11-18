@@ -7,6 +7,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { KNEX } from '../src/database/database.module.js';
+import { LOG_STREAM } from '../src/logging/logging.module.js';
 
 export interface TestContext {
   app: INestApplication<App>;
@@ -15,8 +16,12 @@ export interface TestContext {
 }
 
 /** Builds the real app (real database) the same way main.ts does. */
-export async function createTestApp(): Promise<TestContext> {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+export async function createTestApp(
+  options: { logStream?: NodeJS.WritableStream } = {},
+): Promise<TestContext> {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  if (options.logStream) builder.overrideProvider(LOG_STREAM).useValue(options.logStream);
+  const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>({
     bufferLogs: true,
   });

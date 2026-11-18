@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { AppConfig } from '../config/app-config.service.js';
 
@@ -20,6 +20,16 @@ export function correlationIdFor(req: IncomingMessage, res: ServerResponse): str
   return id;
 }
 
+/** Where log lines go: stdout in the app, a capture stream in tests. */
+export const LOG_STREAM = Symbol('LOG_STREAM');
+
+@Global()
+@Module({
+  providers: [{ provide: LOG_STREAM, useValue: process.stdout }],
+  exports: [LOG_STREAM],
+})
+export class LogStreamModule {}
+
 /**
  * Structured JSON logging with pino. Every log line written while handling a request
  * carries that request's `correlationId` (nestjs-pino keeps it in AsyncLocalStorage).
@@ -27,30 +37,34 @@ export function correlationIdFor(req: IncomingMessage, res: ServerResponse): str
 @Module({
   imports: [
     LoggerModule.forRootAsync({
-      inject: [AppConfig],
-      useFactory: (config: AppConfig) => ({
-        pinoHttp: {
-          level: config.get('LOG_LEVEL'),
-          genReqId: correlationIdFor,
-          // Bound to every log line written while handling the request.
-          customProps: (req) => ({ correlationId: req.id }),
-          customLogLevel: (_req, res, err) =>
-            err || res.statusCode >= 500
-              ? 'error'
-              : res.statusCode >= 400
-                ? 'warn'
-                : 'info',
-          // Keep request logs small and never log credentials.
-          serializers: {
-            req: (req: { method: string; url: string }) => ({
-              method: req.method,
-              url: req.url,
-            }),
-            res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      imports: [LogStreamModule],
+      inject: [AppConfig, LOG_STREAM],
+      useFactory: (config: AppConfig, stream: NodeJS.WritableStream) => ({
+        pinoHttp: [
+          {
+            level: config.get('LOG_LEVEL'),
+            genReqId: correlationIdFor,
+            // Bound to every log line written while handling the request.
+            customProps: (req) => ({ correlationId: req.id }),
+            customLogLevel: (_req, res, err) =>
+              err || res.statusCode >= 500
+                ? 'error'
+                : res.statusCode >= 400
+                  ? 'warn'
+                  : 'info',
+            // Keep request logs small and never log credentials.
+            serializers: {
+              req: (req: { method: string; url: string }) => ({
+                method: req.method,
+                url: req.url,
+              }),
+              res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+            },
+            redact: ['req.headers.authorization', '*.password', '*.accessToken'],
+            base: { service: 'kanban-api' },
           },
-          redact: ['req.headers.authorization', '*.password', '*.accessToken'],
-          base: { service: 'kanban-api' },
-        },
+          stream,
+        ],
       }),
     }),
   ],
