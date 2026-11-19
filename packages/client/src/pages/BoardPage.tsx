@@ -183,6 +183,7 @@ export function BoardPage() {
               column={column}
               canEdit={canEdit}
               filter={filter}
+              activity={sync.activity}
               onOpenCard={setOpenCardId}
               onAddCard={sync.createCard}
             />

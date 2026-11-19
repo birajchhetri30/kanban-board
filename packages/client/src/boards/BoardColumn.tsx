@@ -3,17 +3,26 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { AddCardForm } from './AddCardForm';
 import { CardItem } from './CardItem';
+import type { CardActivity } from './useBoardSync';
 
 interface Props {
   column: Column;
   canEdit: boolean;
   /** Only cards whose title or description contain this text are shown. */
   filter: string;
+  activity: Record<string, CardActivity>;
   onOpenCard: (cardId: string) => void;
   onAddCard: (columnId: string, title: string) => Promise<void>;
 }
 
-export function BoardColumn({ column, canEdit, filter, onOpenCard, onAddCard }: Props) {
+export function BoardColumn({
+  column,
+  canEdit,
+  filter,
+  activity,
+  onOpenCard,
+  onAddCard,
+}: Props) {
   // The list itself is a drop target, so cards can be dropped into an empty column.
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const query = filter.trim().toLowerCase();
@@ -44,7 +53,13 @@ ${card.description}`
       >
         <ul ref={setNodeRef} className={`card-list${isOver ? ' card-list-over' : ''}`}>
           {cards.map((card) => (
-            <CardItem key={card.id} card={card} canEdit={canEdit} onOpen={onOpenCard} />
+            <CardItem
+              key={card.id}
+              card={card}
+              canEdit={canEdit}
+              activity={activity[card.id]}
+              onOpen={onOpenCard}
+            />
           ))}
         </ul>
       </SortableContext>

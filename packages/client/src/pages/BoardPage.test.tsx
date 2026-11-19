@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ACTIVITY_MS } from '../boards/useBoardSync';
 import { FakeSocket } from '../test/fakeSocket';
 import { alice, bob, card, makeBoard } from '../test/fixtures';
 import { mockApi, renderApp } from '../test/render';
@@ -106,6 +107,30 @@ describe('BoardPage', () => {
       socket.serverEmit('cardDeleted', { cardId: 'c', columnId: 'col-todo', by: bobRef }),
     );
     await waitFor(() => expect(screen.queryByText('Card C')).not.toBeInTheDocument());
+  });
+
+  it('highlights a card someone else changed, with their avatar, for a few seconds', async () => {
+    const { socket } = setup();
+    await screen.findByText('Card A');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      act(() =>
+        socket.serverEmit('cardMoved', {
+          cardId: 'a',
+          fromColumnId: 'col-todo',
+          toColumnId: 'col-doing',
+          position: 1,
+          by: bobRef,
+        }),
+      );
+      const badge = await screen.findByTitle('Bob moved this card');
+      expect(badge.closest('li')).toHaveClass('card-live');
+
+      act(() => vi.advanceTimersByTime(ACTIVITY_MS));
+      expect(screen.queryByTitle('Bob moved this card')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('adds a card through the socket and shows the acknowledged card', async () => {

@@ -1,12 +1,16 @@
 import type { Card } from '@kanban/shared';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { formatDate, timeAgo } from '../format';
+import type { CardActivity } from './useBoardSync';
 
 interface Props {
   card: Card;
   canEdit: boolean;
+  /** Set for a few seconds after someone else changed this card. */
+  activity?: CardActivity;
   onOpen: (cardId: string) => void;
 }
 
@@ -14,7 +18,7 @@ interface Props {
  * One card. Editors drag it by the handle (mouse, touch or keyboard: focus the handle,
  * press Space, use the arrow keys, Space again to drop). Clicking the title opens it.
  */
-export function CardItem({ card, canEdit, onOpen }: Props) {
+export function CardItem({ card, canEdit, activity, onOpen }: Props) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({
       id: card.id,
@@ -24,7 +28,7 @@ export function CardItem({ card, canEdit, onOpen }: Props) {
   return (
     <li
       ref={setNodeRef}
-      className={`card${isDragging ? ' card-dragging' : ''}`}
+      className={`card${isDragging ? ' card-dragging' : ''}${activity ? ' card-live' : ''}`}
       style={{ transform: CSS.Transform.toString(transform), transition }}
     >
       {canEdit && (
@@ -64,6 +68,17 @@ export function CardItem({ card, canEdit, onOpen }: Props) {
           </span>
         </span>
       </button>
+      {activity && (
+        // Keyed by seq so a second change restarts the animation. The corner notices
+        // and the board itself already tell screen reader users what changed.
+        <span
+          key={activity.seq}
+          className="card-activity"
+          title={`${activity.by.name} ${activity.action} this card`}
+        >
+          <Avatar user={activity.by} decorative />
+        </span>
+      )}
     </li>
   );
 }

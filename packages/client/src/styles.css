@@ -811,6 +811,7 @@ button:disabled {
 }
 
 .card {
+  position: relative;
   display: flex;
   align-items: stretch;
   background: var(--surface);
@@ -820,6 +821,28 @@ button:disabled {
   transition:
     border-color 150ms,
     box-shadow 150ms;
+}
+
+/* Someone else just changed this card: a short accent glow and their avatar. */
+.card-live {
+  animation: card-glow 4s ease-out;
+}
+
+.card-activity {
+  position: absolute;
+  top: -0.55rem;
+  right: -0.45rem;
+  display: flex;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--column);
+  pointer-events: none;
+  animation: activity-badge 4s ease-out forwards;
+}
+
+.card-activity .avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 0.6rem;
 }
 
 .card:hover {
@@ -1192,6 +1215,29 @@ kbd {
   70%,
   100% {
     box-shadow: 0 0 0 6px rgb(22 163 74 / 0%);
+  }
+}
+
+@keyframes card-glow {
+  0%,
+  40% {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-ring);
+  }
+}
+
+@keyframes activity-badge {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  8%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
   }
 }
 
