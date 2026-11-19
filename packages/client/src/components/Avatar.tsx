@@ -11,14 +11,17 @@ export function initials(name: string): string {
     .toUpperCase();
 }
 
-// Number of avatar colours defined in styles.css (.avatar-0 … .avatar-5).
-const AVATAR_COLOURS = 6;
+// Number of colour tones defined in styles.css (.tone-0 … .tone-5).
+const TONES = 6;
 
-/** The same user gets the same colour everywhere (header, presence, members). */
-function colourIndex(id: string): number {
+/**
+ * A stable colour class for an id: the same user (or board) gets the same colour
+ * everywhere it appears.
+ */
+export function toneClass(id: string): string {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return hash % AVATAR_COLOURS;
+  return `tone-${hash % TONES}`;
 }
 
 /**
@@ -38,7 +41,7 @@ export function Avatar({
 }) {
   return (
     <Tag
-      className={`avatar avatar-${colourIndex(user.id)}`}
+      className={`avatar ${toneClass(user.id)}`}
       title={title}
       aria-hidden={decorative || undefined}
     >

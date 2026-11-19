@@ -19,7 +19,7 @@ export function AppLayout() {
         <div className="app-header-user">
           <span className="app-header-name">
             <Avatar user={user} decorative />
-            {user.name}
+            <span className="app-header-name-text">{user.name}</span>
           </span>
           <button type="button" className="button-ghost" onClick={logout}>
             <Icon name="logOut" />
