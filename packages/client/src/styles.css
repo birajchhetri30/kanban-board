@@ -848,8 +848,9 @@ button:disabled {
   align-items: center;
 }
 
+/* Name and email get the row; the owner's controls drop below when space runs out. */
 .member-who {
-  flex: 1;
+  flex: 1 1 11rem;
   display: grid;
   min-width: 0;
 }
@@ -867,6 +868,7 @@ button:disabled {
   display: flex;
   gap: 0.4rem;
   align-items: center;
+  margin-left: auto;
 }
 
 .member-actions select {
