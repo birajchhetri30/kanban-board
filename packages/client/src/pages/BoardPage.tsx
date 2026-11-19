@@ -21,6 +21,8 @@ import { findCard } from '../boards/boardCache';
 import { CardDialog } from '../boards/CardDialog';
 import { dropTarget } from '../boards/dropTarget';
 import { MembersPanel } from '../boards/MembersPanel';
+import { Avatar } from '../components/Avatar';
+import { Icon } from '../components/Icon';
 import { useBoardSync } from '../boards/useBoardSync';
 import { useNotices } from '../notices/NoticeContext';
 import { useSocket } from '../socket/SocketContext';
@@ -98,7 +100,7 @@ export function BoardPage() {
       <div className="board-header">
         <div className="board-title">
           <Link to="/boards" className="back-link" aria-label="Back to boards">
-            ←
+            <Icon name="arrowLeft" size={18} />
           </Link>
           <h1>{board.name}</h1>
           <span className={`role-badge role-${board.role}`}>{board.role}</span>
@@ -108,8 +110,10 @@ export function BoardPage() {
           <button
             type="button"
             className="button-ghost"
+            aria-pressed={showMembers}
             onClick={() => setShowMembers((v) => !v)}
           >
+            <Icon name="users" />
             Members
           </button>
         </div>
@@ -117,6 +121,7 @@ export function BoardPage() {
 
       {status !== 'connected' && (
         <output className="banner banner-warning">
+          <Icon name="wifiOff" />
           {status === 'connecting'
             ? 'Connecting…'
             : 'Reconnecting… changes will sync when the connection is back.'}
@@ -124,6 +129,7 @@ export function BoardPage() {
       )}
       {!canEdit && (
         <div className="banner banner-info">
+          <Icon name="info" />
           You are a viewer: you see live changes but can't edit.
         </div>
       )}
@@ -188,18 +194,12 @@ function PresenceList({ users }: { users: UserRef[] }) {
   return (
     <ul className="presence" aria-label="Viewing now">
       {users.map((u) => (
-        <li
+        <Avatar
           key={u.id}
-          className="avatar"
+          as="li"
+          user={u}
           title={u.id === me?.id ? `${u.name} (you)` : u.name}
-        >
-          {u.name
-            .split(/\s+/)
-            .map((part) => part[0])
-            .join('')
-            .slice(0, 2)
-            .toUpperCase()}
-        </li>
+        />
       ))}
     </ul>
   );

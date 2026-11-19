@@ -4,6 +4,16 @@ import { Link, useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 
+/** The logo above the login and register forms. */
+function AuthBrand() {
+  return (
+    <p className="brand auth-brand">
+      <span className="brand-mark" aria-hidden="true" />
+      Kanban
+    </p>
+  );
+}
+
 /** Shared form state for both pages: submitting, server error, and redirect on success. */
 function useAuthSubmit(action: () => Promise<void>) {
   const navigate = useNavigate();
@@ -33,8 +43,10 @@ export function LoginPage() {
 
   return (
     <div className="auth-page">
+      <AuthBrand />
       <form className="auth-card" onSubmit={onSubmit}>
         <h1>Log in</h1>
+        <p className="auth-intro">Welcome back. Your boards are waiting.</p>
         <label>
           Email
           <input
@@ -80,8 +92,10 @@ export function RegisterPage() {
 
   return (
     <div className="auth-page">
+      <AuthBrand />
       <form className="auth-card" onSubmit={onSubmit}>
         <h1>Create an account</h1>
+        <p className="auth-intro">Make boards and work on them together, live.</p>
         <label>
           Name
           <input

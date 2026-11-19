@@ -1,7 +1,8 @@
 import { LIMITS } from '@kanban/shared';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
+import { Icon } from '../components/Icon';
 
-/** "+ Add a card" that turns into a small form. */
+/** "Add a card" that turns into a small form. */
 export function AddCardForm({
   columnName,
   onAdd,
@@ -29,7 +30,8 @@ export function AddCardForm({
   if (!open) {
     return (
       <button type="button" className="add-card-button" onClick={() => setOpen(true)}>
-        + Add a card
+        <Icon name="plus" />
+        Add a card
       </button>
     );
   }

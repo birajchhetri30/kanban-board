@@ -5,6 +5,8 @@ import { createBrowserRouter, RouterProvider } from 'react-router';
 import { routes } from './App';
 import { AuthProvider } from './auth/AuthContext';
 import { NoticeProvider } from './notices/NoticeContext';
+// Bundled with the app (no font CDN), so the demo looks the same offline.
+import '@fontsource-variable/inter/index.css';
 import './styles.css';
 
 const queryClient = new QueryClient({

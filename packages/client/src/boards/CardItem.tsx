@@ -1,6 +1,7 @@
 import type { Card } from '@kanban/shared';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { Icon } from '../components/Icon';
 
 interface Props {
   card: Card;
@@ -33,14 +34,15 @@ export function CardItem({ card, canEdit, onOpen }: Props) {
           {...attributes}
           {...listeners}
         >
-          ⋮⋮
+          <Icon name="grip" />
         </button>
       )}
       <button type="button" className="card-open" onClick={() => onOpen(card.id)}>
         <span className="card-title">{card.title}</span>
         {card.description && (
-          <span className="card-has-description" aria-label="Has details">
-            ≡
+          <span className="card-has-description">
+            <Icon name="text" size={14} />
+            <span className="visually-hidden">Has details</span>
           </span>
         )}
       </button>
