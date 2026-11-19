@@ -1,4 +1,4 @@
-import { EDIT_ROLES, type UserRef } from '@kanban/shared';
+import { type BoardDetail, type Column, EDIT_ROLES, type UserRef } from '@kanban/shared';
 import {
   DndContext,
   type DragEndEvent,
@@ -87,6 +87,7 @@ export function BoardPage() {
 
   const canEdit = EDIT_ROLES.includes(board.role);
   const draggingCard = draggingId ? findCard(board, draggingId) : undefined;
+  const progress = boardProgress(board);
 
   const onDragStart = ({ active }: DragStartEvent) => setDraggingId(String(active.id));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -129,6 +130,17 @@ export function BoardPage() {
               />
             )}
           </div>
+        </div>
+      </div>
+
+      <div className="board-toolbar">
+        <div className="board-progress">
+          <span>
+            <strong>{progress.done}</strong> of {progress.total} cards done
+          </span>
+          <span className="progress-track" aria-hidden="true">
+            <span className="progress-fill" style={{ width: `${progress.percent}%` }} />
+          </span>
         </div>
       </div>
 
@@ -188,6 +200,17 @@ export function BoardPage() {
       )}
     </div>
   );
+}
+
+/** Cards in the last column (Done) out of all cards on the board. */
+function boardProgress(board: BoardDetail) {
+  const total = board.columns.reduce((sum, column) => sum + column.cards.length, 0);
+  const last = board.columns.reduce<Column | undefined>(
+    (latest, column) => (!latest || column.position > latest.position ? column : latest),
+    undefined,
+  );
+  const done = last?.cards.length ?? 0;
+  return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
 }
 
 /** Initials of everyone viewing the board right now. */

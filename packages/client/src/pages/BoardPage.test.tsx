@@ -30,6 +30,12 @@ describe('BoardPage', () => {
     const { socket } = setup();
     expect(await screen.findByRole('heading', { name: 'Sprint 1' })).toBeInTheDocument();
     expect(document.title).toBe('Sprint 1 · Kanban Board');
+    // Progress counts the last column (Done) against every card on the board.
+    expect(
+      screen.getByText(
+        (_, el) => el?.textContent === '0 of 4 cards done' && el.tagName === 'SPAN',
+      ),
+    ).toBeInTheDocument();
     expect(
       column('To Do')
         .getAllByRole('listitem')
