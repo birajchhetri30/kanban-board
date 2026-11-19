@@ -693,14 +693,23 @@ button:disabled {
 
 .banner {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   padding: 0.6rem 0.85rem;
   margin-bottom: 1rem;
   border-radius: var(--radius-sm);
   border: 1px solid;
   font-size: 0.875rem;
+}
+
+.banner .icon {
+  margin-top: 0.15rem;
+}
+
+/* The dialog's conflict banner has a button that may need its own line. */
+.dialog .banner {
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 .banner-warning {
@@ -792,25 +801,13 @@ button:disabled {
     outline-color 150ms;
 }
 
-/* An empty column still shows where cards go. */
-.card-list:empty {
-  border: 1px dashed var(--border-strong);
-}
-
-.column-note {
-  margin: 0;
-  padding: 0.5rem;
-  text-align: center;
-  font-size: 0.8rem;
-  color: var(--muted);
-}
-
-/* A column with no cards at all says so inside its drop area. */
-.card-list-empty::after {
-  content: 'No cards yet';
+/* An empty column (or one the filter emptied) still shows where cards go. */
+.card-list-note {
   display: grid;
   place-items: center;
   min-height: 3.25rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
   font-size: 0.8rem;
   color: var(--muted);
 }

@@ -51,10 +51,7 @@ ${card.description}`
         items={cards.map((c) => c.id)}
         strategy={verticalListSortingStrategy}
       >
-        <ul
-          ref={setNodeRef}
-          className={`card-list${isOver ? ' card-list-over' : ''}${column.cards.length === 0 ? ' card-list-empty' : ''}`}
-        >
+        <ul ref={setNodeRef} className={`card-list${isOver ? ' card-list-over' : ''}`}>
           {cards.map((card) => (
             <CardItem
               key={card.id}
@@ -64,11 +61,15 @@ ${card.description}`
               onOpen={onOpenCard}
             />
           ))}
+          {/* Shown inside the drop area when it has no cards. Hidden from screen readers
+              (and from the list's items); the column count already says 0. */}
+          {cards.length === 0 && (
+            <li className="card-list-note" aria-hidden="true">
+              {column.cards.length === 0 ? 'No cards yet' : 'No matching cards'}
+            </li>
+          )}
         </ul>
       </SortableContext>
-      {query && cards.length === 0 && column.cards.length > 0 && (
-        <p className="column-note">No matching cards</p>
-      )}
       {canEdit && (
         <AddCardForm
           columnName={column.name}
