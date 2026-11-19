@@ -147,3 +147,11 @@ learned.
   time before the fix and never after. A new Playwright test covers the conflict flow
   (notice shown, exactly one copy of the card), although the timing that triggers the
   bug was not reproducible there.
+- **After M6 (visual pass).** The UI worked but looked bare, so it got a restrained
+  refresh without changing any behaviour: the Inter font is now bundled (before, the
+  stylesheet asked for it but nothing loaded it), Unicode symbols (⋮⋮, ×, ←) became inline
+  SVG icons, people show as coloured initials (same colour in the header, presence list
+  and members panel), columns carry a stage dot, and the colour, border, shadow and
+  focus tokens were reworked. One side effect for tests: without the leading "+", the
+  add-card button's name is "Add a card", which Playwright also matches inside a card
+  titled "Add a card colour picker", so the browser tests now match it exactly.
