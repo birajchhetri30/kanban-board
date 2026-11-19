@@ -140,3 +140,10 @@ learned.
   p95 9 ms against 300 ms, every client received every event), and the final draw.io
   diagrams (architecture, move flow, data model, CI/CD). Presence and conflict notices,
   planned for M6, had already landed in M2 and M3. Nothing was cut from the plan.
+- **After M6 (found while preparing the slides).** Screenshots of a real conflict showed a
+  stuck drag preview: when someone else moved a card a moment after you dropped it, the
+  drop animation lost its target and the preview stayed on screen, covering another card.
+  Fixed by turning off the drop animation. The screenshot script reproduces it every
+  time before the fix and never after. A new Playwright test covers the conflict flow
+  (notice shown, exactly one copy of the card), although the timing that triggers the
+  bug was not reproducible there.
