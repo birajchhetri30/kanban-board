@@ -26,6 +26,8 @@ export interface Card {
   description: string;
   /** 0-based position inside its column. Positions in a column are always 0..n-1. */
   position: number;
+  /** Who added the card; null if that account has since been deleted. */
+  createdBy: UserRef | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -18,6 +18,7 @@ export function card(id: string, columnId: string, position: number, title = id)
     title,
     description: '',
     position,
+    createdBy: { id: alice.id, name: alice.name },
     createdAt: time,
     updatedAt: time,
   };
