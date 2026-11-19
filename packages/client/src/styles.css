@@ -629,6 +629,8 @@ button:disabled {
 .columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(240px, 1fr));
+  /* Each column is as tall as its own cards, not as tall as the longest one. */
+  align-items: start;
   gap: 1rem;
   overflow-x: auto;
 }
@@ -1041,7 +1043,6 @@ button:disabled {
   .column {
     scroll-snap-align: start;
   }
-
 }
 
 @media (max-width: 560px) {
