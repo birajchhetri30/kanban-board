@@ -17,6 +17,7 @@
   --radius: 10px;
   --shadow: 0 1px 2px rgb(20 24 40 / 8%), 0 1px 1px rgb(20 24 40 / 4%);
   font-family:
+    'Inter Variable',
     Inter,
     system-ui,
     -apple-system,
