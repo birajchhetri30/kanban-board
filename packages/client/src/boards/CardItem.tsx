@@ -2,6 +2,7 @@ import type { Card } from '@kanban/shared';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Icon } from '../components/Icon';
+import { formatDate, timeAgo } from '../format';
 
 interface Props {
   card: Card;
@@ -39,12 +40,29 @@ export function CardItem({ card, canEdit, onOpen }: Props) {
       )}
       <button type="button" className="card-open" onClick={() => onOpen(card.id)}>
         <span className="card-title">{card.title}</span>
+        {/* The preview and date are for sighted users scanning the board; the button's
+            name stays the title, and the dialog has the full text. */}
         {card.description && (
-          <span className="card-has-description">
-            <Icon name="text" size={14} />
-            <span className="visually-hidden">Has details</span>
+          <span className="card-preview" aria-hidden="true">
+            {card.description}
           </span>
         )}
+        <span className="card-meta">
+          {card.description && (
+            <span className="card-has-description">
+              <Icon name="text" size={13} />
+              <span className="visually-hidden">Has details</span>
+            </span>
+          )}
+          <span
+            className="card-time"
+            title={`Last changed ${formatDate(card.updatedAt)}`}
+            aria-hidden="true"
+          >
+            <Icon name="clock" size={13} />
+            {timeAgo(card.updatedAt)}
+          </span>
+        </span>
       </button>
     </li>
   );

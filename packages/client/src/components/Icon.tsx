@@ -15,6 +15,12 @@ const paths = {
     </>
   ),
   text: <path d="M5 7h14M5 12h14M5 17h9" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
   arrowLeft: <path d="M19 12H5m6-6-6 6 6 6" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
