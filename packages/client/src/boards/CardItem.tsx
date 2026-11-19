@@ -43,7 +43,14 @@ export function CardItem({ card, canEdit, activity, onOpen }: Props) {
         </button>
       )}
       <button type="button" className="card-open" onClick={() => onOpen(card.id)}>
-        <span className="card-title">{card.title}</span>
+        <span className="card-head">
+          <span className="card-title">{card.title}</span>
+          {card.createdBy && (
+            <span className="card-creator" title={`Added by ${card.createdBy.name}`}>
+              <Avatar user={card.createdBy} decorative />
+            </span>
+          )}
+        </span>
         {/* The preview and date are for sighted users scanning the board; the button's
             name stays the title, and the dialog has the full text. */}
         {card.description && (

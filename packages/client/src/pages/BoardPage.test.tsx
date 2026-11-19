@@ -47,6 +47,8 @@ describe('BoardPage', () => {
       expect.stringContaining('Card C'),
     ]);
     expect(column('Done').queryAllByRole('listitem')).toHaveLength(0);
+    // Each card shows who added it.
+    expect(column('To Do').getAllByTitle('Added by Alice Smith')).toHaveLength(3);
     expect(socket.sentEvents('joinBoard')).toEqual([{ boardId: 'board-1' }]);
   });
 
@@ -261,6 +263,7 @@ describe('BoardPage', () => {
       await user.click(await screen.findByRole('button', { name: 'Card A' }));
       const dialog = screen.getByRole('dialog');
       expect(within(dialog).getByText('6/200')).toBeInTheDocument();
+      expect(within(dialog).getByText(/by Alice Smith/)).toBeInTheDocument();
       await user.type(within(dialog).getByLabelText('Description'), 'Hi');
       expect(within(dialog).getByText('2/2000')).toBeInTheDocument();
       await user.keyboard('{Control>}{Enter}{/Control}');

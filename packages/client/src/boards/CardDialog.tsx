@@ -89,6 +89,7 @@ export function CardDialog({
           </h2>
           <p className="dialog-meta">
             Created {formatDate(card.createdAt)}
+            {card.createdBy && <> by {card.createdBy.name}</>}
             {card.updatedAt !== card.createdAt && (
               <> · changed {timeAgo(card.updatedAt)}</>
             )}
