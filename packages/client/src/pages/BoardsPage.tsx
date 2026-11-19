@@ -27,6 +27,7 @@ export function BoardsPage() {
 
   return (
     <div className="boards-page">
+      <title>Your boards · Kanban Board</title>
       <div className="page-heading">
         <h1>Your boards</h1>
         <form className="inline-form" onSubmit={onSubmit}>

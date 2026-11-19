@@ -97,6 +97,8 @@ export function BoardPage() {
 
   return (
     <div className="board-page">
+      {/* React moves <title> into the document head. */}
+      <title>{`${board.name} · Kanban Board`}</title>
       <div className="board-header">
         <div className="board-title">
           <Link to="/boards" className="back-link" aria-label="Back to boards">

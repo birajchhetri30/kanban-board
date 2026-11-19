@@ -29,6 +29,7 @@ describe('BoardPage', () => {
   it('shows the columns and cards in order and joins the board', async () => {
     const { socket } = setup();
     expect(await screen.findByRole('heading', { name: 'Sprint 1' })).toBeInTheDocument();
+    expect(document.title).toBe('Sprint 1 · Kanban Board');
     expect(
       column('To Do')
         .getAllByRole('listitem')
