@@ -163,5 +163,10 @@ learned.
   pill; and when someone else adds, moves or edits a card it glows for four seconds with
   their initials (the socket events already said who). The members panel floats over
   the board instead of squeezing it, columns size to their own cards, pages load with
-  placeholder shapes, and each browser tab names its page. Showing who created a card
-  was left out on purpose: the database stores it, but the API doesn't return it yet.
+  placeholder shapes, and each browser tab names its page.
+- **After M6 (card creator).** `cards.created_by` had been stored since M1 but never
+  sent. Cards now carry `createdBy: { id, name }` (null if the account is gone): the
+  board query joins `users`, create uses the caller and update looks the creator up,
+  so REST responses and the socket broadcasts all include it. Each card shows its
+  creator's initials in the top-right corner, and the demo seed now splits its cards
+  between Alice and Bob so more than one face appears.

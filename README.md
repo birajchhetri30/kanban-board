@@ -40,6 +40,9 @@ Measurable targets (concurrency, latency, recovery, coverage) are listed in
 - **Presence** _(stretch)_: see who else is currently on the board.
 - **Conflict notices** _(stretch)_: a user is told when someone else's later change
   overrides theirs.
+- **Board details**: each card shows who added it, a description preview and when it
+  last changed; cards someone else just changed glow briefly with that person's
+  initials; a filter box, a progress bar and a Live / Offline indicator.
 
 ## Architecture
 
