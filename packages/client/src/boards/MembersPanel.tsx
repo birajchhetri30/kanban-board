@@ -1,6 +1,6 @@
 import type { Member, Role } from '@kanban/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
 import { Avatar } from '../components/Avatar';
@@ -26,6 +26,13 @@ export function MembersPanel({
   const [email, setEmail] = useState('');
   const [newRole, setNewRole] = useState<MemberRole>('editor');
   const isOwner = role === 'owner';
+
+  // Escape closes the panel, like the card dialog.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.members(boardId) });

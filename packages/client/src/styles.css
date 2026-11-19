@@ -626,14 +626,7 @@ button:disabled {
   color: var(--info-text);
 }
 
-.board-body {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
 .columns {
-  flex: 1;
   display: grid;
   grid-template-columns: repeat(3, minmax(240px, 1fr));
   gap: 1rem;
@@ -814,16 +807,27 @@ button:disabled {
 
 /* ---------- Members panel ---------- */
 
+/* The panel floats under the Members button instead of taking space from the columns. */
+.members-anchor {
+  position: relative;
+}
+
 .members-panel {
-  width: 320px;
-  flex-shrink: 0;
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 15;
+  width: 340px;
+  max-height: calc(100vh - 9rem);
+  overflow-y: auto;
   padding: 1.1rem;
   display: grid;
   gap: 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-lg);
+  animation: panel-in 180ms var(--ease-out);
 }
 
 .members-header {
@@ -999,6 +1003,13 @@ button:disabled {
   }
 }
 
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 @keyframes notice-in {
   from {
     opacity: 0;
@@ -1031,13 +1042,6 @@ button:disabled {
     scroll-snap-align: start;
   }
 
-  .board-body {
-    flex-direction: column;
-  }
-
-  .members-panel {
-    width: 100%;
-  }
 }
 
 @media (max-width: 560px) {
@@ -1047,6 +1051,16 @@ button:disabled {
 
   .app-header-name-text {
     display: none;
+  }
+
+  /* On a phone the button may sit on the left, so pin the panel to the screen edges. */
+  .members-panel {
+    position: fixed;
+    top: 4rem;
+    left: 1rem;
+    right: 1rem;
+    width: auto;
+    max-height: calc(100vh - 5rem);
   }
 
   .inline-form {

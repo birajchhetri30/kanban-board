@@ -107,15 +107,26 @@ export function BoardPage() {
         </div>
         <div className="board-tools">
           <PresenceList users={sync.presence} />
-          <button
-            type="button"
-            className="button-ghost"
-            aria-pressed={showMembers}
-            onClick={() => setShowMembers((v) => !v)}
-          >
-            <Icon name="users" />
-            Members
-          </button>
+          {/* The panel floats under the button, over the board, so the columns keep
+              their width while it is open. */}
+          <div className="members-anchor">
+            <button
+              type="button"
+              className="button-ghost"
+              aria-pressed={showMembers}
+              onClick={() => setShowMembers((v) => !v)}
+            >
+              <Icon name="users" />
+              Members
+            </button>
+            {showMembers && (
+              <MembersPanel
+                boardId={board.id}
+                role={board.role}
+                onClose={() => setShowMembers(false)}
+              />
+            )}
+          </div>
         </div>
       </div>
 
@@ -134,41 +145,30 @@ export function BoardPage() {
         </div>
       )}
 
-      <div className="board-body">
-        <DndContext
-          sensors={sensors}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => setDraggingId(null)}
-        >
-          <div className="columns">
-            {board.columns.map((column) => (
-              <BoardColumn
-                key={column.id}
-                column={column}
-                canEdit={canEdit}
-                onOpenCard={setOpenCardId}
-                onAddCard={sync.createCard}
-              />
-            ))}
-          </div>
-          {/* No drop animation: if the card moves while it plays (our own optimistic move
+      <DndContext
+        sensors={sensors}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setDraggingId(null)}
+      >
+        <div className="columns">
+          {board.columns.map((column) => (
+            <BoardColumn
+              key={column.id}
+              column={column}
+              canEdit={canEdit}
+              onOpenCard={setOpenCardId}
+              onAddCard={sync.createCard}
+            />
+          ))}
+        </div>
+        {/* No drop animation: if the card moves while it plays (our own optimistic move
               into another column, or someone else's move a moment later), the animation
               loses its target and the preview stays stuck on screen. */}
-          <DragOverlay dropAnimation={null}>
-            {draggingCard && (
-              <div className="card card-overlay">{draggingCard.title}</div>
-            )}
-          </DragOverlay>
-        </DndContext>
-        {showMembers && (
-          <MembersPanel
-            boardId={board.id}
-            role={board.role}
-            onClose={() => setShowMembers(false)}
-          />
-        )}
-      </div>
+        <DragOverlay dropAnimation={null}>
+          {draggingCard && <div className="card card-overlay">{draggingCard.title}</div>}
+        </DragOverlay>
+      </DndContext>
 
       {openCard && (
         <CardDialog

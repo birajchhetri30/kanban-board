@@ -299,6 +299,16 @@ describe('BoardPage', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('closes the members panel with Escape', async () => {
+      const { user } = setup('owner');
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      expect(screen.getByRole('complementary', { name: 'Members' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
+      expect(
+        screen.queryByRole('complementary', { name: 'Members' }),
+      ).not.toBeInTheDocument();
+    });
+
     it('shows why adding failed, and hides the form from non-owners', async () => {
       const { user } = setup('owner', {
         'POST /boards/board-1/members': {
