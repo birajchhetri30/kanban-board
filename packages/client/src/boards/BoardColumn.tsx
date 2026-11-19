@@ -16,7 +16,11 @@ export function BoardColumn({ column, canEdit, onOpenCard, onAddCard }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
 
   return (
-    <section className="column" aria-label={column.name}>
+    // The stage class colours the dot next to the name (To Do, In Progress, Done).
+    <section
+      className={`column column-stage-${column.position}`}
+      aria-label={column.name}
+    >
       <h2 className="column-title">
         {column.name} <span className="column-count">{column.cards.length}</span>
       </h2>

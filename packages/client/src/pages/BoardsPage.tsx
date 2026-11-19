@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
+import { toneClass } from '../components/tone';
 
 export function BoardsPage() {
   const navigate = useNavigate();
@@ -65,8 +66,16 @@ export function BoardsPage() {
         {boards.data?.map((board) => (
           <li key={board.id}>
             <Link to={`/boards/${board.id}`} className="board-tile">
+              <span
+                className={`board-monogram ${toneClass(board.id)}`}
+                aria-hidden="true"
+              >
+                {board.name.trim().charAt(0).toUpperCase()}
+              </span>
               <span className="board-tile-name">{board.name}</span>
-              <span className={`role-badge role-${board.role}`}>{board.role}</span>
+              <span className="board-tile-meta">
+                <span className={`role-badge role-${board.role}`}>{board.role}</span>
+              </span>
             </Link>
           </li>
         ))}
