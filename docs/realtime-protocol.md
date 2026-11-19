@@ -102,6 +102,7 @@ type Card = {
   title: string;
   description: string;
   position: number;
+  createdBy: UserRef | null; // null if that account was deleted
   createdAt: string; // ISO 8601
   updatedAt: string;
 };

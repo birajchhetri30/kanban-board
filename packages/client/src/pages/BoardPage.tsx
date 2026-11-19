@@ -1,4 +1,4 @@
-import { EDIT_ROLES, type UserRef } from '@kanban/shared';
+import { type BoardDetail, type Column, EDIT_ROLES, type UserRef } from '@kanban/shared';
 import {
   DndContext,
   type DragEndEvent,
@@ -23,6 +23,7 @@ import { dropTarget } from '../boards/dropTarget';
 import { MembersPanel } from '../boards/MembersPanel';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
+import { BoardSkeleton } from '../components/Skeleton';
 import { useBoardSync } from '../boards/useBoardSync';
 import { useNotices } from '../notices/NoticeContext';
 import { useSocket } from '../socket/SocketContext';
@@ -36,10 +37,16 @@ export function BoardPage() {
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [showMembers, setShowMembers] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const query = useQuery({
     queryKey: queryKeys.board(boardId),
     queryFn: () => api.getBoard(boardId),
+  });
+  // Same query as the members panel, so the count on the button and the panel agree.
+  const members = useQuery({
+    queryKey: queryKeys.members(boardId),
+    queryFn: () => api.listMembers(boardId),
   });
 
   const onAccessLost = useCallback(
@@ -70,7 +77,7 @@ export function BoardPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  if (query.isPending) return <p className="muted">Loading board…</p>;
+  if (query.isPending) return <BoardSkeleton />;
   if (query.isError || !board) {
     const notFound = query.error instanceof ApiRequestError && query.error.status === 404;
     return (
@@ -87,6 +94,7 @@ export function BoardPage() {
 
   const canEdit = EDIT_ROLES.includes(board.role);
   const draggingCard = draggingId ? findCard(board, draggingId) : undefined;
+  const progress = boardProgress(board);
 
   const onDragStart = ({ active }: DragStartEvent) => setDraggingId(String(active.id));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -97,6 +105,8 @@ export function BoardPage() {
 
   return (
     <div className="board-page">
+      {/* React moves <title> into the document head. */}
+      <title>{`${board.name} · Kanban Board`}</title>
       <div className="board-header">
         <div className="board-title">
           <Link to="/boards" className="back-link" aria-label="Back to boards">
@@ -107,15 +117,52 @@ export function BoardPage() {
         </div>
         <div className="board-tools">
           <PresenceList users={sync.presence} />
-          <button
-            type="button"
-            className="button-ghost"
-            aria-pressed={showMembers}
-            onClick={() => setShowMembers((v) => !v)}
-          >
-            <Icon name="users" />
-            Members
-          </button>
+          {/* The panel floats under the button, over the board, so the columns keep
+              their width while it is open. */}
+          <div className="members-anchor">
+            <button
+              type="button"
+              className="button-ghost"
+              aria-pressed={showMembers}
+              onClick={() => setShowMembers((v) => !v)}
+            >
+              <Icon name="users" />
+              Members
+              {members.data && (
+                <span className="count-badge" aria-hidden="true">
+                  {members.data.length}
+                </span>
+              )}
+            </button>
+            {showMembers && (
+              <MembersPanel
+                boardId={board.id}
+                role={board.role}
+                onClose={() => setShowMembers(false)}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="board-toolbar">
+        <label className="board-filter">
+          <Icon name="search" />
+          <span className="visually-hidden">Filter cards</span>
+          <input
+            type="search"
+            placeholder="Filter cards"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </label>
+        <div className="board-progress">
+          <span>
+            <strong>{progress.done}</strong> of {progress.total} cards done
+          </span>
+          <span className="progress-track" aria-hidden="true">
+            <span className="progress-fill" style={{ width: `${progress.percent}%` }} />
+          </span>
         </div>
       </div>
 
@@ -134,41 +181,32 @@ export function BoardPage() {
         </div>
       )}
 
-      <div className="board-body">
-        <DndContext
-          sensors={sensors}
-          onDragStart={onDragStart}
-          onDragEnd={onDragEnd}
-          onDragCancel={() => setDraggingId(null)}
-        >
-          <div className="columns">
-            {board.columns.map((column) => (
-              <BoardColumn
-                key={column.id}
-                column={column}
-                canEdit={canEdit}
-                onOpenCard={setOpenCardId}
-                onAddCard={sync.createCard}
-              />
-            ))}
-          </div>
-          {/* No drop animation: if the card moves while it plays (our own optimistic move
+      <DndContext
+        sensors={sensors}
+        onDragStart={onDragStart}
+        onDragEnd={onDragEnd}
+        onDragCancel={() => setDraggingId(null)}
+      >
+        <div className="columns">
+          {board.columns.map((column) => (
+            <BoardColumn
+              key={column.id}
+              column={column}
+              canEdit={canEdit}
+              filter={filter}
+              activity={sync.activity}
+              onOpenCard={setOpenCardId}
+              onAddCard={sync.createCard}
+            />
+          ))}
+        </div>
+        {/* No drop animation: if the card moves while it plays (our own optimistic move
               into another column, or someone else's move a moment later), the animation
               loses its target and the preview stays stuck on screen. */}
-          <DragOverlay dropAnimation={null}>
-            {draggingCard && (
-              <div className="card card-overlay">{draggingCard.title}</div>
-            )}
-          </DragOverlay>
-        </DndContext>
-        {showMembers && (
-          <MembersPanel
-            boardId={board.id}
-            role={board.role}
-            onClose={() => setShowMembers(false)}
-          />
-        )}
-      </div>
+        <DragOverlay dropAnimation={null}>
+          {draggingCard && <div className="card card-overlay">{draggingCard.title}</div>}
+        </DragOverlay>
+      </DndContext>
 
       {openCard && (
         <CardDialog
@@ -186,6 +224,17 @@ export function BoardPage() {
       )}
     </div>
   );
+}
+
+/** Cards in the last column (Done) out of all cards on the board. */
+function boardProgress(board: BoardDetail) {
+  const total = board.columns.reduce((sum, column) => sum + column.cards.length, 0);
+  const last = board.columns.reduce<Column | undefined>(
+    (latest, column) => (!latest || column.position > latest.position ? column : latest),
+    undefined,
+  );
+  const done = last?.cards.length ?? 0;
+  return { done, total, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
 }
 
 /** Initials of everyone viewing the board right now. */

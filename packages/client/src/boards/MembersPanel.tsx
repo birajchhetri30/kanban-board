@@ -1,8 +1,9 @@
 import type { Member, Role } from '@kanban/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
+import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 
@@ -26,6 +27,13 @@ export function MembersPanel({
   const [email, setEmail] = useState('');
   const [newRole, setNewRole] = useState<MemberRole>('editor');
   const isOwner = role === 'owner';
+
+  // Escape closes the panel, like the card dialog.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: queryKeys.members(boardId) });
@@ -132,13 +140,17 @@ function MemberRow({
   onRemove: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const { user: me } = useAuth();
   const { user, role } = member;
 
   return (
     <li className="member-row">
       <Avatar user={user} decorative />
       <span className="member-who">
-        <strong>{user.name}</strong>
+        <strong>
+          {user.name}
+          {user.id === me?.id && <span className="you-tag"> (you)</span>}
+        </strong>
         <span className="muted">{user.email}</span>
       </span>
       {editable ? (

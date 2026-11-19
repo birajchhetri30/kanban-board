@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ACTIVITY_MS } from '../boards/useBoardSync';
 import { FakeSocket } from '../test/fakeSocket';
 import { alice, bob, card, makeBoard } from '../test/fixtures';
 import { mockApi, renderApp } from '../test/render';
@@ -29,6 +30,13 @@ describe('BoardPage', () => {
   it('shows the columns and cards in order and joins the board', async () => {
     const { socket } = setup();
     expect(await screen.findByRole('heading', { name: 'Sprint 1' })).toBeInTheDocument();
+    expect(document.title).toBe('Sprint 1 · Kanban Board');
+    // Progress counts the last column (Done) against every card on the board.
+    expect(
+      screen.getByText(
+        (_, el) => el?.textContent === '0 of 4 cards done' && el.tagName === 'SPAN',
+      ),
+    ).toBeInTheDocument();
     expect(
       column('To Do')
         .getAllByRole('listitem')
@@ -39,7 +47,20 @@ describe('BoardPage', () => {
       expect.stringContaining('Card C'),
     ]);
     expect(column('Done').queryAllByRole('listitem')).toHaveLength(0);
+    // Each card shows who added it.
+    expect(column('To Do').getAllByTitle('Added by Alice Smith')).toHaveLength(3);
     expect(socket.sentEvents('joinBoard')).toEqual([{ boardId: 'board-1' }]);
+  });
+
+  it('filters cards by text and shows how many match', async () => {
+    const { user } = setup();
+    await screen.findByRole('heading', { name: 'Sprint 1' });
+    await user.type(screen.getByLabelText('Filter cards'), 'card b');
+    expect(column('To Do').getAllByRole('listitem')).toHaveLength(1);
+    expect(column('To Do').getByText('1/3')).toBeInTheDocument();
+    expect(column('In Progress').getByText('No matching cards')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Filter cards'));
+    expect(column('To Do').getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('is read-only for viewers', async () => {
@@ -88,6 +109,30 @@ describe('BoardPage', () => {
       socket.serverEmit('cardDeleted', { cardId: 'c', columnId: 'col-todo', by: bobRef }),
     );
     await waitFor(() => expect(screen.queryByText('Card C')).not.toBeInTheDocument());
+  });
+
+  it('highlights a card someone else changed, with their avatar, for a few seconds', async () => {
+    const { socket } = setup();
+    await screen.findByText('Card A');
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      act(() =>
+        socket.serverEmit('cardMoved', {
+          cardId: 'a',
+          fromColumnId: 'col-todo',
+          toColumnId: 'col-doing',
+          position: 1,
+          by: bobRef,
+        }),
+      );
+      const badge = await screen.findByTitle('Bob moved this card');
+      expect(badge.closest('li')).toHaveClass('card-live');
+
+      act(() => vi.advanceTimersByTime(ACTIVITY_MS));
+      expect(screen.queryByTitle('Bob moved this card')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('adds a card through the socket and shows the acknowledged card', async () => {
@@ -209,6 +254,25 @@ describe('BoardPage', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('saves with Ctrl+Enter and counts characters', async () => {
+      const { socket, user } = setup();
+      socket.respond('updateCard', () => ({
+        ok: true,
+        data: { card: { ...card('a', 'col-todo', 0, 'Card A'), description: 'Hi' } },
+      }));
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByText('6/200')).toBeInTheDocument();
+      expect(within(dialog).getByText(/by Alice Smith/)).toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText('Description'), 'Hi');
+      expect(within(dialog).getByText('2/2000')).toBeInTheDocument();
+      await user.keyboard('{Control>}{Enter}{/Control}');
+
+      expect(socket.sentEvents('updateCard')).toEqual([
+        { boardId: 'board-1', cardId: 'a', description: 'Hi' },
+      ]);
+    });
+
     it('does not send anything when nothing changed, and closes on Escape', async () => {
       const { socket, user } = setup();
       await user.click(await screen.findByRole('button', { name: 'Card A' }));
@@ -284,6 +348,11 @@ describe('BoardPage', () => {
       await user.click(await screen.findByRole('button', { name: 'Members' }));
       const panel = screen.getByRole('complementary', { name: 'Members' });
       expect(await within(panel).findByText('Bob')).toBeInTheDocument();
+      // The button counts members; the panel marks the current user.
+      expect(screen.getByRole('button', { name: 'Members' })).toHaveTextContent(
+        'Members2',
+      );
+      expect(within(panel).getByText('(you)')).toBeInTheDocument();
 
       await user.type(within(panel).getByLabelText(/Email/), 'carol@example.com');
       await user.selectOptions(within(panel).getByLabelText('Role'), 'viewer');
@@ -294,6 +363,16 @@ describe('BoardPage', () => {
         ),
       );
       await user.click(within(panel).getByRole('button', { name: 'Close members' }));
+      expect(
+        screen.queryByRole('complementary', { name: 'Members' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('closes the members panel with Escape', async () => {
+      const { user } = setup('owner');
+      await user.click(await screen.findByRole('button', { name: 'Members' }));
+      expect(screen.getByRole('complementary', { name: 'Members' })).toBeInTheDocument();
+      await user.keyboard('{Escape}');
       expect(
         screen.queryByRole('complementary', { name: 'Members' }),
       ).not.toBeInTheDocument();

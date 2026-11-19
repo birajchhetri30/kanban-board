@@ -43,6 +43,7 @@ export function LoginPage() {
 
   return (
     <div className="auth-page">
+      <title>Log in · Kanban Board</title>
       <AuthBrand />
       <form className="auth-card" onSubmit={onSubmit}>
         <h1>Log in</h1>
@@ -92,6 +93,7 @@ export function RegisterPage() {
 
   return (
     <div className="auth-page">
+      <title>Create an account · Kanban Board</title>
       <AuthBrand />
       <form className="auth-card" onSubmit={onSubmit}>
         <h1>Create an account</h1>

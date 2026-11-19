@@ -1,5 +1,6 @@
 import type { BoardDetail, Card, CardMove } from '@kanban/shared';
 import {
+  addMember,
   createBoard,
   createCard,
   createTestApp,
@@ -85,6 +86,40 @@ describe('Cards (e2e)', () => {
         400,
       );
       await post({ columnId: 'nope', title: 'ok' }).expect(400);
+    });
+  });
+
+  describe('creator', () => {
+    it('records who added each card and keeps it through edits by others', async () => {
+      const bob = await registerUser(ctx, 'Bob');
+      await addMember(ctx, alice, board.id, bob);
+      const mine = await createCard(ctx, alice, board.id, todo, 'mine');
+      const theirs = await createCard(ctx, bob, board.id, todo, 'theirs');
+      const aliceRef = { id: alice.user.id, name: 'Alice' };
+      const bobRef = { id: bob.user.id, name: 'Bob' };
+      expect(mine.createdBy).toEqual(aliceRef);
+      expect(theirs.createdBy).toEqual(bobRef);
+
+      // Bob edits Alice's card: she is still the creator.
+      const edited = await ctx
+        .http()
+        .patch(cardsUrl(`/${mine.id}`))
+        .set(bob.auth)
+        .send({ title: 'edited by bob' })
+        .expect(200);
+      expect((edited.body as Card).createdBy).toEqual(aliceRef);
+
+      const loaded = await getBoard(ctx, alice, board.id);
+      expect(loaded.columns[0].cards.map((c) => c.createdBy)).toEqual([aliceRef, bobRef]);
+    });
+
+    it('is null once the creator account no longer exists', async () => {
+      const { a } = await seed('a');
+      // There is no endpoint to delete an account; deleting one makes the foreign key
+      // set created_by to null, which is what this simulates.
+      await ctx.db('cards').where({ id: a.id }).update({ created_by: null });
+      const loaded = await getBoard(ctx, alice, board.id);
+      expect(loaded.columns[0].cards[0].createdBy).toBeNull();
     });
   });
 

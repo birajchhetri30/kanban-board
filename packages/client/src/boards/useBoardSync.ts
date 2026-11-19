@@ -22,6 +22,17 @@ import {
 /** How long a card counts as "recently moved by me" for conflict notices. */
 export const CONFLICT_WINDOW_MS = 5000;
 
+/** How long a card stays highlighted after someone else changes it. */
+export const ACTIVITY_MS = 4000;
+
+/** Someone else just added, moved or edited this card (shown as a highlight). */
+export interface CardActivity {
+  by: UserRef;
+  action: 'added' | 'moved' | 'edited';
+  /** Increases with every activity, so a repeated change restarts the highlight. */
+  seq: number;
+}
+
 /** Someone else's edit. `seq` increases with every remote edit, so newer ones compare higher. */
 export interface RemoteEdit {
   cardId: string;
@@ -63,6 +74,8 @@ export function useBoardSync(
   const key = useMemo(() => queryKeys.board(boardId), [boardId]);
   const [presence, setPresence] = useState<UserRef[]>([]);
   const [lastRemoteEdit, setLastRemoteEdit] = useState<RemoteEdit | null>(null);
+  const [activity, setActivity] = useState<Record<string, CardActivity>>({});
+  const activitySeq = useRef(0);
   const recentMoves = useRef(new Map<string, number>());
   const editSeq = useRef(0);
 
@@ -125,6 +138,25 @@ export function useBoardSync(
   // Other people's changes.
   useEffect(() => {
     if (!socket) return;
+    const timers = new Set<ReturnType<typeof setTimeout>>();
+
+    /** Highlights a card for a few seconds with who changed it. */
+    const highlight = (cardId: string, by: UserRef, action: CardActivity['action']) => {
+      activitySeq.current += 1;
+      const entry = { by, action, seq: activitySeq.current };
+      setActivity((all) => ({ ...all, [cardId]: entry }));
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        // Only clear it if no newer change replaced this one in the meantime.
+        setActivity((all) => {
+          if (all[cardId] !== entry) return all;
+          const rest = { ...all };
+          delete rest[cardId];
+          return rest;
+        });
+      }, ACTIVITY_MS);
+      timers.add(timer);
+    };
     const titleOf = (cardId: string) => {
       const board = getBoard();
       return board ? findCard(board, cardId)?.title : undefined;
@@ -137,19 +169,23 @@ export function useBoardSync(
       if (queryClient.isFetching({ queryKey: key }) > 0) void reload();
     };
 
-    const onCreated = ({ card }: ServerPayloads['cardCreated']) =>
+    const onCreated = ({ card, by }: ServerPayloads['cardCreated']) => {
       applyRemote((b) => addCard(b, card));
+      highlight(card.id, by, 'added');
+    };
     const onMoved = (move: ServerPayloads['cardMoved']) => {
       const movedAt = recentMoves.current.get(move.cardId);
       if (movedAt && Date.now() - movedAt < CONFLICT_WINDOW_MS) {
         noticeFromEffect(`${move.by.name} moved “${titleOf(move.cardId)}” after you`);
       }
       applyRemote((b) => moveCard(b, move));
+      highlight(move.cardId, move.by, 'moved');
     };
     const onUpdated = ({ card, by }: ServerPayloads['cardUpdated']) => {
       editSeq.current += 1;
       setLastRemoteEdit({ cardId: card.id, by, seq: editSeq.current });
       applyRemote((b) => updateCard(b, card));
+      highlight(card.id, by, 'edited');
     };
     const onDeleted = ({ cardId, by }: ServerPayloads['cardDeleted']) => {
       remoteDeleteFromEffect(cardId, by);
@@ -181,6 +217,7 @@ export function useBoardSync(
       socket.off('cardDeleted', onDeleted);
       socket.off('presence', onPresence);
       socket.off('accessChanged', onAccessChanged);
+      for (const timer of timers) clearTimeout(timer);
     };
   }, [socket, boardId, getBoard, setBoard, queryClient, key, reload]);
 
@@ -215,6 +252,8 @@ export function useBoardSync(
   return {
     presence,
     lastRemoteEdit,
+    /** Cards someone else changed in the last few seconds, by card id. */
+    activity,
 
     createCard: (columnId: string, title: string) =>
       attempt(async () => {

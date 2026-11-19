@@ -39,7 +39,7 @@ export class CardsService {
           created_by: actor.id,
         })
         .returning('*');
-      return toCard(row);
+      return toCard(row, { id: actor.id, name: actor.name });
     });
   }
 
@@ -57,7 +57,15 @@ export class CardsService {
       })
       .returning('*');
     if (!row) throw new NotFoundException('Card not found');
-    return toCard(row);
+    const creator = row.created_by
+      ? await this.db('users')
+          .where({ id: row.created_by })
+          .first<{ name: string }>('name')
+      : undefined;
+    return toCard(
+      row,
+      creator && row.created_by ? { id: row.created_by, name: creator.name } : null,
+    );
   }
 
   async move(boardId: string, cardId: string, dto: MoveCardDto): Promise<CardMove> {

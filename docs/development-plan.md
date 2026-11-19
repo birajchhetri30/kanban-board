@@ -155,3 +155,18 @@ learned.
   focus tokens were reworked. One side effect for tests: without the leading "+", the
   add-card button's name is "Add a card", which Playwright also matches inside a card
   titled "Add a card colour picker", so the browser tests now match it exactly.
+- **After M6 (UI details, frontend only).** The board looked empty, so it now shows more
+  of the data it already had, with no API changes: each card previews its description
+  and says how long ago it changed; the dialog shows created and changed dates,
+  character counters, and saves with Ctrl+Enter; the board header gets a filter box, a
+  "5 of 9 cards done" bar and a member count; the app header shows a Live / Offline
+  pill; and when someone else adds, moves or edits a card it glows for four seconds with
+  their initials (the socket events already said who). The members panel floats over
+  the board instead of squeezing it, columns size to their own cards, pages load with
+  placeholder shapes, and each browser tab names its page.
+- **After M6 (card creator).** `cards.created_by` had been stored since M1 but never
+  sent. Cards now carry `createdBy: { id, name }` (null if the account is gone): the
+  board query joins `users`, create uses the caller and update looks the creator up,
+  so REST responses and the socket broadcasts all include it. Each card shows its
+  creator's initials in the top-right corner, and the demo seed now splits its cards
+  between Alice and Bob so more than one face appears.

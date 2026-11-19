@@ -4,6 +4,7 @@ import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
+import { BoardListSkeleton } from '../components/Skeleton';
 import { toneClass } from '../components/tone';
 
 export function BoardsPage() {
@@ -27,6 +28,7 @@ export function BoardsPage() {
 
   return (
     <div className="boards-page">
+      <title>Your boards · Kanban Board</title>
       <div className="page-heading">
         <h1>Your boards</h1>
         <form className="inline-form" onSubmit={onSubmit}>
@@ -51,16 +53,35 @@ export function BoardsPage() {
         </p>
       )}
 
-      {boards.isPending && <p className="muted">Loading boards…</p>}
+      {boards.isPending && <BoardListSkeleton />}
       {boards.isError && (
         <p className="form-error" role="alert">
           {errorMessage(boards.error)}
         </p>
       )}
       {boards.data?.length === 0 && (
-        <p className="empty-state">
-          No boards yet. Create one, or ask someone to add you to theirs.
-        </p>
+        <div className="empty-state welcome">
+          {/* A tiny board drawing: three columns with a few cards. */}
+          <div className="welcome-art" aria-hidden="true">
+            <span>
+              <i />
+              <i />
+            </span>
+            <span>
+              <i />
+            </span>
+            <span>
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
+          <h2>No boards yet</h2>
+          <p>
+            Create one with the box above, or ask someone to add you to theirs. Every
+            board starts with To Do, In Progress and Done.
+          </p>
+        </div>
       )}
       <ul className="board-grid">
         {boards.data?.map((board) => (

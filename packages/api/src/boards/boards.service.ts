@@ -1,7 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { BoardDetail, BoardSummary, Role } from '@kanban/shared';
 import type { Knex } from 'knex';
-import { type CardRow, toCard } from '../cards/card.mapper.js';
+import { type CardRowWithCreator, toCardWithCreator } from '../cards/card.mapper.js';
 import { KNEX } from '../database/database.module.js';
 
 /** Every board gets these columns, in this order. Columns are fixed in this version. */
@@ -67,15 +67,18 @@ export class BoardsService {
       .select<{ id: string; name: string; position: number }[]>('id', 'name', 'position');
     const cards = await this.db('cards as c')
       .join('columns as col', 'col.id', 'c.column_id')
+      .leftJoin('users as u', 'u.id', 'c.created_by')
       .where('col.board_id', boardId)
       .orderBy([{ column: 'c.column_id' }, { column: 'c.position' }])
-      .select<CardRow[]>('c.*');
+      .select<CardRowWithCreator[]>('c.*', 'u.name as creator_name');
 
     return {
       ...toSummary(board, role),
       columns: columns.map((column) => ({
         ...column,
-        cards: cards.filter((card) => card.column_id === column.id).map(toCard),
+        cards: cards
+          .filter((card) => card.column_id === column.id)
+          .map(toCardWithCreator),
       })),
     };
   }
