@@ -345,6 +345,11 @@ describe('BoardPage', () => {
       await user.click(await screen.findByRole('button', { name: 'Members' }));
       const panel = screen.getByRole('complementary', { name: 'Members' });
       expect(await within(panel).findByText('Bob')).toBeInTheDocument();
+      // The button counts members; the panel marks the current user.
+      expect(screen.getByRole('button', { name: 'Members' })).toHaveTextContent(
+        'Members2',
+      );
+      expect(within(panel).getByText('(you)')).toBeInTheDocument();
 
       await user.type(within(panel).getByLabelText(/Email/), 'carol@example.com');
       await user.selectOptions(within(panel).getByLabelText('Role'), 'viewer');

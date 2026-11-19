@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
+import { useAuth } from '../auth/AuthContext';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 
@@ -139,13 +140,17 @@ function MemberRow({
   onRemove: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const { user: me } = useAuth();
   const { user, role } = member;
 
   return (
     <li className="member-row">
       <Avatar user={user} decorative />
       <span className="member-who">
-        <strong>{user.name}</strong>
+        <strong>
+          {user.name}
+          {user.id === me?.id && <span className="you-tag"> (you)</span>}
+        </strong>
         <span className="muted">{user.email}</span>
       </span>
       {editable ? (

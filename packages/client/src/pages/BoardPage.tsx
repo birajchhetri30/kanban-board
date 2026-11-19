@@ -43,6 +43,11 @@ export function BoardPage() {
     queryKey: queryKeys.board(boardId),
     queryFn: () => api.getBoard(boardId),
   });
+  // Same query as the members panel, so the count on the button and the panel agree.
+  const members = useQuery({
+    queryKey: queryKeys.members(boardId),
+    queryFn: () => api.listMembers(boardId),
+  });
 
   const onAccessLost = useCallback(
     (message: string) => {
@@ -123,6 +128,11 @@ export function BoardPage() {
             >
               <Icon name="users" />
               Members
+              {members.data && (
+                <span className="count-badge" aria-hidden="true">
+                  {members.data.length}
+                </span>
+              )}
             </button>
             {showMembers && (
               <MembersPanel
