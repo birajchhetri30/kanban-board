@@ -23,6 +23,7 @@ import { dropTarget } from '../boards/dropTarget';
 import { MembersPanel } from '../boards/MembersPanel';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
+import { BoardSkeleton } from '../components/Skeleton';
 import { useBoardSync } from '../boards/useBoardSync';
 import { useNotices } from '../notices/NoticeContext';
 import { useSocket } from '../socket/SocketContext';
@@ -71,7 +72,7 @@ export function BoardPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  if (query.isPending) return <p className="muted">Loading board…</p>;
+  if (query.isPending) return <BoardSkeleton />;
   if (query.isError || !board) {
     const notFound = query.error instanceof ApiRequestError && query.error.status === 404;
     return (

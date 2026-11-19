@@ -51,7 +51,10 @@ ${card.description}`
         items={cards.map((c) => c.id)}
         strategy={verticalListSortingStrategy}
       >
-        <ul ref={setNodeRef} className={`card-list${isOver ? ' card-list-over' : ''}`}>
+        <ul
+          ref={setNodeRef}
+          className={`card-list${isOver ? ' card-list-over' : ''}${column.cards.length === 0 ? ' card-list-empty' : ''}`}
+        >
           {cards.map((card) => (
             <CardItem
               key={card.id}

@@ -805,6 +805,16 @@ button:disabled {
   color: var(--muted);
 }
 
+/* A column with no cards at all says so inside its drop area. */
+.card-list-empty::after {
+  content: 'No cards yet';
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .card-list-over {
   background: rgb(79 70 229 / 7%);
   outline-color: rgb(79 70 229 / 35%);
@@ -949,6 +959,87 @@ button:disabled {
 .add-card-actions {
   display: flex;
   gap: 0.5rem;
+}
+
+/* ---------- Loading placeholders ---------- */
+
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, #e4e7ee 0%, #eef0f5 50%, #e4e7ee 100%) 0 0 / 200%
+    100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.skeleton-heading {
+  width: 14rem;
+  height: 2rem;
+  margin-bottom: 1.5rem;
+}
+
+.skeleton-line {
+  width: 40%;
+  height: 1rem;
+  margin: 0.2rem 0 0.4rem;
+}
+
+.skeleton-card {
+  height: 3.6rem;
+}
+
+.skeleton-tile {
+  height: 4.6rem;
+  border-radius: var(--radius);
+}
+
+/* ---------- Welcome (no boards yet) ---------- */
+
+.welcome {
+  padding: 3rem 1.5rem 3.25rem;
+}
+
+.welcome h2 {
+  color: var(--text);
+}
+
+.welcome p {
+  max-width: 26rem;
+  line-height: 1.5;
+}
+
+.welcome-art {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  border-radius: 10px;
+  background: var(--column);
+  border: 1px solid var(--border);
+}
+
+.welcome-art span {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  width: 2.6rem;
+  min-height: 3.4rem;
+  padding: 0.3rem;
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.welcome-art i {
+  height: 0.55rem;
+  border-radius: 3px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.welcome-art span:nth-child(1) i:first-child {
+  background: #c7cbff;
+}
+
+.welcome-art span:nth-child(3) i {
+  background: #bfe6cf;
 }
 
 /* ---------- Members panel ---------- */
@@ -1238,6 +1329,12 @@ kbd {
   }
   100% {
     opacity: 0;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
   }
 }
 
