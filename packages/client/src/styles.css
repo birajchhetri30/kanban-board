@@ -335,6 +335,35 @@ button:disabled {
   gap: 0.9rem;
 }
 
+.connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.6rem 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #e8f6ee;
+  color: #17603e;
+}
+
+.connection-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.connection-connected .connection-dot {
+  animation: live-pulse 2.4s ease-out infinite;
+}
+
+.connection-connecting,
+.connection-disconnected {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
 .app-header-name {
   display: flex;
   align-items: center;
@@ -1009,6 +1038,16 @@ button:disabled {
   from {
     opacity: 0;
     transform: translateY(-4px);
+  }
+}
+
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgb(22 163 74 / 45%);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px rgb(22 163 74 / 0%);
   }
 }
 
