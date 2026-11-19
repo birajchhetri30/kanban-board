@@ -146,7 +146,10 @@ export function BoardPage() {
               />
             ))}
           </div>
-          <DragOverlay>
+          {/* No drop animation: if the card moves while it plays (our own optimistic move
+              into another column, or someone else's move a moment later), the animation
+              loses its target and the preview stays stuck on screen. */}
+          <DragOverlay dropAnimation={null}>
             {draggingCard && (
               <div className="card card-overlay">{draggingCard.title}</div>
             )}
