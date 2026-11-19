@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
+import { Icon } from '../components/Icon';
 
 type MemberRole = 'editor' | 'viewer';
 
@@ -58,11 +59,11 @@ export function MembersPanel({
         <h2>Members</h2>
         <button
           type="button"
-          className="button-ghost"
+          className="button-icon"
           aria-label="Close members"
           onClick={onClose}
         >
-          ×
+          <Icon name="close" />
         </button>
       </div>
       {members.isPending && <p className="muted">Loading…</p>}

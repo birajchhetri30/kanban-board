@@ -47,7 +47,7 @@ describe('BoardPage', () => {
     await screen.findByRole('heading', { name: 'Sprint 1' });
     expect(screen.getByText(/You are a viewer/)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: '+ Add a card' }),
+      screen.queryByRole('button', { name: 'Add a card' }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Move card/ })).not.toBeInTheDocument();
   });
@@ -100,7 +100,7 @@ describe('BoardPage', () => {
     }));
     await screen.findByText('Card A');
 
-    await user.click(column('Done').getByRole('button', { name: '+ Add a card' }));
+    await user.click(column('Done').getByRole('button', { name: 'Add a card' }));
     await user.type(screen.getByLabelText('New card in Done'), 'Ship it{Enter}');
 
     expect(socket.sentEvents('createCard')).toEqual([

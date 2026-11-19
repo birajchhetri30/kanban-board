@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { Icon } from '../components/Icon';
 
 interface Notice {
   id: number;
@@ -50,7 +51,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
           <div key={n.id} className={`notice notice-${n.tone}`}>
             <span>{n.message}</span>
             <button type="button" aria-label="Dismiss" onClick={() => dismiss(n.id)}>
-              ×
+              <Icon name="close" size={14} />
             </button>
           </div>
         ))}

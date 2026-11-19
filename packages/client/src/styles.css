@@ -656,3 +656,27 @@ button:disabled {
   padding: 0.25rem 0.55rem;
   font-size: 0.85rem;
 }
+
+/* ---------- Icons ---------- */
+
+.icon {
+  flex-shrink: 0;
+}
+
+button,
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.button-icon {
+  padding: 0.35rem;
+  color: var(--muted);
+}
+
+.button-icon:hover {
+  background: var(--bg);
+  color: var(--text);
+}
