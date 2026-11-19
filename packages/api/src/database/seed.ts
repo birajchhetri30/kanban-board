@@ -49,13 +49,16 @@ export async function seed(db: Knex): Promise<boolean> {
         columnNames.map((name, position) => ({ board_id: board.id, name, position })),
       )
       .returning(['id', 'name']);
+    // Alternate the creator between Alice and Bob (Carol is a viewer and can't add
+    // cards), so the demo board shows more than one person's cards.
+    let added = 0;
     for (const column of columns) {
       await trx('cards').insert(
         cards[column.name].map((title, position) => ({
           column_id: column.id,
           title,
           position,
-          created_by: ids[users[0].email],
+          created_by: ids[users[added++ % 2].email],
         })),
       );
     }
