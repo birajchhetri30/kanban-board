@@ -81,7 +81,9 @@ test('two people see each other’s changes live, and viewers can watch but not 
   ).toHaveCount(3);
 
   // Olivia adds a card; Ethan and Vera see it without reloading.
-  await column(olivia, 'To Do').getByRole('button', { name: 'Add a card' }).click();
+  await column(olivia, 'To Do')
+    .getByRole('button', { name: 'Add a card', exact: true })
+    .click();
   await olivia.getByLabel('New card in To Do').fill('Ship the demo');
   await olivia.getByLabel('New card in To Do').press('Enter');
   await expect(column(ethan, 'To Do').getByText('Ship the demo')).toBeVisible();
@@ -101,7 +103,9 @@ test('two people see each other’s changes live, and viewers can watch but not 
 
   // Vera is read-only: no add buttons, no drag handles.
   await expect(vera.getByText(/You are a viewer/)).toBeVisible();
-  await expect(vera.getByRole('button', { name: 'Add a card' })).toHaveCount(0);
+  await expect(vera.getByRole('button', { name: 'Add a card', exact: true })).toHaveCount(
+    0,
+  );
   await expect(vera.getByRole('button', { name: /Move card/ })).toHaveCount(0);
 });
 
@@ -143,13 +147,15 @@ test('a card someone else moves right after you drop it leaves no ghost behind',
   // In Progress already has cards, so the drop lands on a card, not an empty column.
   for (const title of ['Existing one', 'Existing two']) {
     await column(olivia, 'In Progress')
-      .getByRole('button', { name: 'Add a card' })
+      .getByRole('button', { name: 'Add a card', exact: true })
       .click();
     await olivia.getByLabel('New card in In Progress').fill(title);
     await olivia.getByLabel('New card in In Progress').press('Enter');
     await olivia.keyboard.press('Escape');
   }
-  await column(olivia, 'To Do').getByRole('button', { name: 'Add a card' }).click();
+  await column(olivia, 'To Do')
+    .getByRole('button', { name: 'Add a card', exact: true })
+    .click();
   await olivia.getByLabel('New card in To Do').fill('Contested card');
   await olivia.getByLabel('New card in To Do').press('Enter');
   await olivia.keyboard.press('Escape');
