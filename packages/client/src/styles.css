@@ -1066,8 +1066,60 @@ button:disabled {
 
 .dialog-actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
   padding-top: 0.25rem;
+}
+
+.dialog-meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* The description box grows with its text (where supported), up to half the screen. */
+.dialog textarea {
+  field-sizing: content;
+  min-height: 8.5rem;
+  max-height: 50vh;
+}
+
+.field {
+  position: relative;
+}
+
+/* Sits on the label's line, right-aligned. Hidden from screen readers: maxlength
+   already stops typing at the limit. */
+.char-count {
+  position: absolute;
+  top: 0.1rem;
+  right: 0;
+  font-size: 0.75rem;
+  color: #7a8195;
+  font-variant-numeric: tabular-nums;
+}
+
+.char-count-near {
+  color: var(--warning-text);
+  font-weight: 600;
+}
+
+.dialog-hint {
+  margin-right: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+kbd {
+  display: inline-block;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 600;
 }
 
 /* ---------- Notices ---------- */

@@ -227,6 +227,24 @@ describe('BoardPage', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('saves with Ctrl+Enter and counts characters', async () => {
+      const { socket, user } = setup();
+      socket.respond('updateCard', () => ({
+        ok: true,
+        data: { card: { ...card('a', 'col-todo', 0, 'Card A'), description: 'Hi' } },
+      }));
+      await user.click(await screen.findByRole('button', { name: 'Card A' }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByText('6/200')).toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText('Description'), 'Hi');
+      expect(within(dialog).getByText('2/2000')).toBeInTheDocument();
+      await user.keyboard('{Control>}{Enter}{/Control}');
+
+      expect(socket.sentEvents('updateCard')).toEqual([
+        { boardId: 'board-1', cardId: 'a', description: 'Hi' },
+      ]);
+    });
+
     it('does not send anything when nothing changed, and closes on Escape', async () => {
       const { socket, user } = setup();
       await user.click(await screen.findByRole('button', { name: 'Card A' }));

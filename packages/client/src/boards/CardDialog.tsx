@@ -1,5 +1,11 @@
 import { type Card, LIMITS } from '@kanban/shared';
-import { type FormEvent, useEffect, useState } from 'react';
+import {
+  type FormEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  useEffect,
+  useState,
+} from 'react';
+import { formatDate, timeAgo } from '../format';
 import type { RemoteEdit } from './useBoardSync';
 
 interface Props {
@@ -54,6 +60,16 @@ export function CardDialog({
     onClose();
   };
 
+  // Ctrl+Enter (Cmd+Enter on a Mac) in either field saves.
+  const saveOnCtrlEnter = (
+    e: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      e.currentTarget.form?.requestSubmit();
+    }
+  };
+
   return (
     // Clicking the dimmed area closes the dialog (Escape does too, for keyboard users).
     <div
@@ -71,6 +87,12 @@ export function CardDialog({
           <h2 id="card-dialog-title" className="visually-hidden">
             Card details
           </h2>
+          <p className="dialog-meta">
+            Created {formatDate(card.createdAt)}
+            {card.updatedAt !== card.createdAt && (
+              <> · changed {timeAgo(card.updatedAt)}</>
+            )}
+          </p>
           {editedByOther && (
             <div className="banner banner-warning" role="alert">
               {editedByOther.by.name} just updated this card. Saving will replace their
@@ -82,24 +104,32 @@ export function CardDialog({
           )}
           {canEdit ? (
             <>
-              <label>
-                Title
-                <input
-                  value={title}
-                  maxLength={LIMITS.cardTitleMax}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Description
-                <textarea
-                  rows={6}
-                  value={description}
-                  maxLength={LIMITS.cardDescriptionMax}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </label>
+              <div className="field">
+                <label>
+                  Title
+                  <input
+                    value={title}
+                    maxLength={LIMITS.cardTitleMax}
+                    onChange={(e) => setTitle(e.target.value)}
+                    onKeyDown={saveOnCtrlEnter}
+                    required
+                  />
+                </label>
+                <CharCount length={title.length} max={LIMITS.cardTitleMax} />
+              </div>
+              <div className="field">
+                <label>
+                  Description
+                  <textarea
+                    rows={6}
+                    value={description}
+                    maxLength={LIMITS.cardDescriptionMax}
+                    onChange={(e) => setDescription(e.target.value)}
+                    onKeyDown={saveOnCtrlEnter}
+                  />
+                </label>
+                <CharCount length={description.length} max={LIMITS.cardDescriptionMax} />
+              </div>
             </>
           ) : (
             <>
@@ -129,6 +159,11 @@ export function CardDialog({
                 </button>
               ))}
             <span className="spacer" />
+            {canEdit && (
+              <span className="dialog-hint" aria-hidden="true">
+                <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to save
+              </span>
+            )}
             <button type="button" className="button-ghost" onClick={onClose}>
               {canEdit ? 'Cancel' : 'Close'}
             </button>
@@ -141,5 +176,17 @@ export function CardDialog({
         </form>
       </dialog>
     </div>
+  );
+}
+
+/** "12/200" on the label's line; turns amber near the limit. */
+function CharCount({ length, max }: { length: number; max: number }) {
+  return (
+    <span
+      className={`char-count${length >= max * 0.9 ? ' char-count-near' : ''}`}
+      aria-hidden="true"
+    >
+      {length}/{max}
+    </span>
   );
 }
