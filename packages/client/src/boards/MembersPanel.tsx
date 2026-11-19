@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
+import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 
 type MemberRole = 'editor' | 'viewer';
@@ -135,6 +136,7 @@ function MemberRow({
 
   return (
     <li className="member-row">
+      <Avatar user={user} decorative />
       <span className="member-who">
         <strong>{user.name}</strong>
         <span className="muted">{user.email}</span>

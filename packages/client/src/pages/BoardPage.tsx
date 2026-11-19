@@ -21,6 +21,7 @@ import { findCard } from '../boards/boardCache';
 import { CardDialog } from '../boards/CardDialog';
 import { dropTarget } from '../boards/dropTarget';
 import { MembersPanel } from '../boards/MembersPanel';
+import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
 import { useBoardSync } from '../boards/useBoardSync';
 import { useNotices } from '../notices/NoticeContext';
@@ -193,18 +194,12 @@ function PresenceList({ users }: { users: UserRef[] }) {
   return (
     <ul className="presence" aria-label="Viewing now">
       {users.map((u) => (
-        <li
+        <Avatar
           key={u.id}
-          className="avatar"
+          as="li"
+          user={u}
           title={u.id === me?.id ? `${u.name} (you)` : u.name}
-        >
-          {u.name
-            .split(/\s+/)
-            .map((part) => part[0])
-            .join('')
-            .slice(0, 2)
-            .toUpperCase()}
-        </li>
+        />
       ))}
     </ul>
   );
