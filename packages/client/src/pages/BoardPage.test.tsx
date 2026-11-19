@@ -49,6 +49,17 @@ describe('BoardPage', () => {
     expect(socket.sentEvents('joinBoard')).toEqual([{ boardId: 'board-1' }]);
   });
 
+  it('filters cards by text and shows how many match', async () => {
+    const { user } = setup();
+    await screen.findByRole('heading', { name: 'Sprint 1' });
+    await user.type(screen.getByLabelText('Filter cards'), 'card b');
+    expect(column('To Do').getAllByRole('listitem')).toHaveLength(1);
+    expect(column('To Do').getByText('1/3')).toBeInTheDocument();
+    expect(column('In Progress').getByText('No matching cards')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Filter cards'));
+    expect(column('To Do').getAllByRole('listitem')).toHaveLength(3);
+  });
+
   it('is read-only for viewers', async () => {
     setup('viewer');
     await screen.findByRole('heading', { name: 'Sprint 1' });

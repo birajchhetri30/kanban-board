@@ -578,6 +578,27 @@ button:disabled {
   margin: -0.25rem 0 1.25rem;
 }
 
+.board-filter {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(18rem, 100%);
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.board-filter .icon {
+  position: absolute;
+  left: 0.65rem;
+  pointer-events: none;
+}
+
+.board-filter input {
+  padding-left: 2.1rem;
+  min-height: 2.25rem;
+  font-size: 0.9rem;
+}
+
 .board-progress {
   display: flex;
   align-items: center;
@@ -774,6 +795,14 @@ button:disabled {
 /* An empty column still shows where cards go. */
 .card-list:empty {
   border: 1px dashed var(--border-strong);
+}
+
+.column-note {
+  margin: 0;
+  padding: 0.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .card-list-over {

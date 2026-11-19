@@ -36,6 +36,7 @@ export function BoardPage() {
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [showMembers, setShowMembers] = useState(false);
+  const [filter, setFilter] = useState('');
 
   const query = useQuery({
     queryKey: queryKeys.board(boardId),
@@ -134,6 +135,16 @@ export function BoardPage() {
       </div>
 
       <div className="board-toolbar">
+        <label className="board-filter">
+          <Icon name="search" />
+          <span className="visually-hidden">Filter cards</span>
+          <input
+            type="search"
+            placeholder="Filter cards"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </label>
         <div className="board-progress">
           <span>
             <strong>{progress.done}</strong> of {progress.total} cards done
@@ -171,6 +182,7 @@ export function BoardPage() {
               key={column.id}
               column={column}
               canEdit={canEdit}
+              filter={filter}
               onOpenCard={setOpenCardId}
               onAddCard={sync.createCard}
             />
