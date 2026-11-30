@@ -7,7 +7,11 @@ import { mockApi, renderApp } from '../test/render';
 
 const bobRef = { id: bob.id, name: bob.name };
 
-function setup(role: 'owner' | 'editor' | 'viewer' = 'owner', extra = {}) {
+function setup(
+  role: 'owner' | 'editor' | 'viewer' = 'owner',
+  extra = {},
+  socket = new FakeSocket(),
+) {
   const fetchMock = mockApi({
     'GET /boards/board-1': makeBoard(role),
     'GET /boards': [],
@@ -17,7 +21,6 @@ function setup(role: 'owner' | 'editor' | 'viewer' = 'owner', extra = {}) {
     ],
     ...extra,
   });
-  const socket = new FakeSocket();
   const app = renderApp('/boards/board-1', { socket });
   return { ...app, fetchMock };
 }
@@ -205,6 +208,118 @@ describe('BoardPage', () => {
     act(() => socket.serverEmit('accessChanged', { boardId: 'board-1', role: 'viewer' }));
     expect(await screen.findByText(/You are a viewer/)).toBeInTheDocument();
     expect(screen.getByText('Your role on this board is now viewer')).toBeInTheDocument();
+  });
+
+  it('shows a new board name when someone renames it', async () => {
+    const { socket, queryClient, fetchMock } = setup('viewer');
+    await screen.findByText('Card A');
+    await waitFor(() => expect(boardLoads(fetchMock)).toBe(2));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    act(() => socket.serverEmit('boardRenamed', { boardId: 'other', name: 'Nope' }));
+    act(() =>
+      socket.serverEmit('boardRenamed', { boardId: 'board-1', name: 'Sprint 2' }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Sprint 2' })).toBeInTheDocument();
+  });
+
+  describe('board settings', () => {
+    const sent = (fetchMock: ReturnType<typeof mockApi>, method: string) =>
+      fetchMock.mock.calls.filter(([, init]) => init?.method === method);
+
+    it.each(['editor', 'viewer'] as const)('are hidden from %ss', async (role) => {
+      setup(role);
+      await screen.findByRole('heading', { name: 'Sprint 1' });
+      expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+    });
+
+    it('let the owner rename the board', async () => {
+      let name = 'Sprint 1';
+      const { user } = setup('owner', {
+        'GET /boards/board-1': () => ({ ...makeBoard(), name }),
+        'PATCH /boards/board-1': (body: unknown) => {
+          name = (body as { name: string }).name;
+          return { ...makeBoard(), name };
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Settings' }));
+      const input = screen.getByLabelText('Board name');
+      expect(input).toHaveValue('Sprint 1');
+      await user.clear(input);
+      await user.type(input, '  Sprint 2 ');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(
+        await screen.findByRole('heading', { name: 'Sprint 2' }),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('send nothing when the name is unchanged or the dialog is dismissed', async () => {
+      const { user, fetchMock } = setup();
+      await user.click(await screen.findByRole('button', { name: 'Settings' }));
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Settings' }));
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(sent(fetchMock, 'PATCH')).toHaveLength(0);
+    });
+
+    it('show why a rename failed and stay open', async () => {
+      const { user } = setup('owner', {
+        'PATCH /boards/board-1': {
+          status: 400,
+          body: { code: 'VALIDATION_FAILED', message: 'name is too long' },
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Settings' }));
+      await user.type(screen.getByLabelText('Board name'), '!');
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('name is too long');
+    });
+
+    it('delete the board after a confirmation, without an access-lost message', async () => {
+      const socket = new FakeSocket();
+      const { user, router, fetchMock } = setup(
+        'owner',
+        {
+          'DELETE /boards/board-1': () => {
+            // The server announces the delete before it answers the request.
+            socket.serverEmit('accessChanged', { boardId: 'board-1', role: null });
+            return { status: 204, body: null };
+          },
+        },
+        socket,
+      );
+      await user.click(await screen.findByRole('button', { name: 'Settings' }));
+      await user.click(screen.getByRole('button', { name: 'Delete board' }));
+      expect(screen.getByRole('alert')).toHaveTextContent('the board and its 4 cards');
+      expect(sent(fetchMock, 'DELETE')).toHaveLength(0);
+
+      await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/boards'));
+      expect(sent(fetchMock, 'DELETE')).toHaveLength(1);
+      expect(screen.getByText('“Sprint 1” was deleted')).toBeInTheDocument();
+      expect(
+        screen.queryByText('You no longer have access to this board'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('show why a delete failed, and still react to losing access later', async () => {
+      const { user, socket, router } = setup('owner', {
+        'DELETE /boards/board-1': {
+          status: 500,
+          body: { code: 'INTERNAL', message: 'Server down' },
+        },
+      });
+      await user.click(await screen.findByRole('button', { name: 'Settings' }));
+      await user.click(screen.getByRole('button', { name: 'Delete board' }));
+      await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
+      expect(await screen.findByText('Server down')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/boards/board-1');
+
+      act(() => socket.serverEmit('accessChanged', { boardId: 'board-1', role: null }));
+      await waitFor(() => expect(router.state.location.pathname).toBe('/boards'));
+    });
   });
 
   it('leaves when joining is refused', async () => {

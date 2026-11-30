@@ -15,15 +15,18 @@ export function BoardsPage() {
   const boards = useQuery({ queryKey: queryKeys.boards, queryFn: api.listBoards });
   const [name, setName] = useState('');
 
-  // Added to a board, removed from one or given another role: load the list again.
+  // Added to a board, removed from one, given another role, or a board was renamed or
+  // deleted: load the list again.
   useEffect(() => {
     if (!socket) return;
     const refresh = () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.boards });
     };
     socket.on('accessChanged', refresh);
+    socket.on('boardRenamed', refresh);
     return () => {
       socket.off('accessChanged', refresh);
+      socket.off('boardRenamed', refresh);
     };
   }, [socket, queryClient]);
 

@@ -13,6 +13,11 @@ export const api = {
     apiFetch<BoardSummary>('/boards', { method: 'POST', body: { name } }),
   getBoard: (boardId: string) => apiFetch<BoardDetail>(`/boards/${boardId}`),
 
+  renameBoard: (boardId: string, name: string) =>
+    apiFetch<BoardSummary>(`/boards/${boardId}`, { method: 'PATCH', body: { name } }),
+  deleteBoard: (boardId: string) =>
+    apiFetch<void>(`/boards/${boardId}`, { method: 'DELETE' }),
+
   listMembers: (boardId: string) => apiFetch<Member[]>(`/boards/${boardId}/members`),
   addMember: (boardId: string, email: string, role: 'editor' | 'viewer') =>
     apiFetch<Member>(`/boards/${boardId}/members`, {
