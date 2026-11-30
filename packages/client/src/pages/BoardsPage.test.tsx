@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeBoard } from '../test/fixtures';
 import { mockApi, renderApp } from '../test/render';
@@ -23,6 +23,28 @@ describe('BoardsPage', () => {
     const link = await screen.findByRole('link', { name: /Sprint 1/ });
     expect(link).toHaveAttribute('href', '/boards/b1');
     expect(screen.getByRole('link', { name: /Team/ })).toHaveTextContent('viewer');
+  });
+
+  it('updates when the user is added to a board, changes role or is removed', async () => {
+    let boards: ReturnType<typeof summary>[] = [];
+    mockApi({ 'GET /boards': () => boards });
+    const { socket } = renderApp('/boards');
+    await screen.findByText(/No boards yet/);
+
+    boards = [summary('b1', 'Sprint 1', 'editor')];
+    act(() => socket.serverEmit('accessChanged', { boardId: 'b1', role: 'editor' }));
+    const link = await screen.findByRole('link', { name: /Sprint 1/ });
+    expect(link).toHaveTextContent('editor');
+
+    boards = [summary('b1', 'Sprint 1', 'viewer')];
+    act(() => socket.serverEmit('accessChanged', { boardId: 'b1', role: 'viewer' }));
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: /Sprint 1/ })).toHaveTextContent('viewer'),
+    );
+
+    boards = [];
+    act(() => socket.serverEmit('accessChanged', { boardId: 'b1', role: null }));
+    expect(await screen.findByText(/No boards yet/)).toBeInTheDocument();
   });
 
   it('shows an empty state', async () => {
