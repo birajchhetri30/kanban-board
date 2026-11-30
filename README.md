@@ -31,7 +31,8 @@ Measurable targets (concurrency, latency, recovery, coverage) are listed in
 ## Features
 
 - **Auth**: register / log in with email + password, stateless JWT.
-- **Boards**: ordered columns (To Do / In Progress / Done …) holding ordered cards.
+- **Boards**: ordered columns (To Do / In Progress / Done …) holding ordered cards. The
+  owner can rename or delete a board, and every member sees it straight away.
 - **Real-time collaboration**: card changes are broadcast to everyone in the board's
   socket room. The server is authoritative, and conflicting moves resolve
   **last-write-wins** in the order the server receives them.

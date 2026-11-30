@@ -75,13 +75,13 @@ Every board member has exactly one role: `owner`, `editor` or `viewer`. A board 
 
 ### Boards
 
-| Operation | Rules                                                                                                                             |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Create    | Name 1–100 chars. Creates the board, the owner membership and three columns (To Do, In Progress, Done) **in one transaction**     |
-| List      | Only boards the user is a member of, with the user's role on each                                                                 |
-| Get       | Board, columns and cards in order, and the caller's role                                                                          |
-| Rename    | Owner only. Same validation as create                                                                                             |
-| Delete    | Owner only. Deletes columns, cards and memberships (database cascade). Everyone viewing is told and sent back to their board list |
+| Operation | Rules                                                                                                                                                                 |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Create    | Name 1–100 chars. Creates the board, the owner membership and three columns (To Do, In Progress, Done) **in one transaction**                                         |
+| List      | Only boards the user is a member of, with the user's role on each                                                                                                     |
+| Get       | Board, columns and cards in order, and the caller's role                                                                                                              |
+| Rename    | Owner only. Same validation as create. Every member sees the new name straight away                                                                                   |
+| Delete    | Owner only. Deletes columns, cards and memberships (database cascade). Every member is told: viewers are sent back to their board list, and open lists drop the board |
 
 ### Columns
 

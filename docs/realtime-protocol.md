@@ -122,23 +122,26 @@ type Role = 'owner' | 'editor' | 'viewer';
 
 ### Server → client
 
-| Event           | Payload                                                       | Sent to                                      |
-| --------------- | ------------------------------------------------------------- | -------------------------------------------- |
-| `cardCreated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                |
-| `cardMoved`     | `{ cardId, fromColumnId, toColumnId, position, by: UserRef }` | Board room, except the sender                |
-| `cardUpdated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                |
-| `cardDeleted`   | `{ cardId, columnId, by: UserRef }`                           | Board room, except the sender                |
-| `presence`      | `{ boardId, users: UserRef[] }`                               | Board room, whenever someone joins or leaves |
-| `accessChanged` | `{ boardId, role: Role \| null }`                             | Only the affected user's sockets             |
+| Event           | Payload                                                       | Sent to                                                                     |
+| --------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `cardCreated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                                               |
+| `cardMoved`     | `{ cardId, fromColumnId, toColumnId, position, by: UserRef }` | Board room, except the sender                                               |
+| `cardUpdated`   | `{ card, by: UserRef }`                                       | Board room, except the sender                                               |
+| `cardDeleted`   | `{ cardId, columnId, by: UserRef }`                           | Board room, except the sender                                               |
+| `presence`      | `{ boardId, users: UserRef[] }`                               | Board room, whenever someone joins or leaves                                |
+| `accessChanged` | `{ boardId, role: Role \| null }`                             | Only the affected user's sockets (every member's when the board is deleted) |
+| `boardRenamed`  | `{ boardId, name }`                                           | Every member's sockets                                                      |
 
 - `by` says who made the change. The client uses it for conflict notices and for
   messages like "deleted by Bob".
 - `accessChanged` with a role means the user was added to the board or their role changed:
-  an open board switches to or from read-only. With `null`, the user was removed or the board was deleted: the server
-  has already taken their sockets out of the room, and the client goes back to the board
-  list. In every case an open board list loads itself again over REST. One limit: a board
-  deletion is announced only to people viewing that board, so other members' open lists
-  show it on their next load.
+  an open board switches to or from read-only. With `null`, the user was removed or the
+  board was deleted: the server takes their sockets out of the room, and the client goes
+  back to the board list. In every case an open board list loads itself again over REST.
+- Renaming and deleting a board are REST calls (owner only). Both are announced to the
+  personal room of **every member**, whether they're viewing the board or not, so an open
+  board shows the new name or closes, and an open board list loads itself again. The
+  member ids are read before a delete, because the memberships are deleted with the board.
 - Card changes made through the **REST API** go through the same service and are
   broadcast in the same way (to the whole room, since there's no sending socket).
 
