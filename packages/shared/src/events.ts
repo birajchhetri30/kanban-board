@@ -20,6 +20,7 @@ export const SERVER_EVENTS = {
   cardDeleted: 'cardDeleted',
   presence: 'presence',
   accessChanged: 'accessChanged',
+  boardRenamed: 'boardRenamed',
 } as const;
 
 /** Union of all client event names: 'joinBoard' | 'leaveBoard' | ... */
@@ -67,6 +68,7 @@ export interface ServerPayloads {
   presence: { boardId: string; users: UserRef[] };
   /** Added or role changed (`role` set), or access lost (`role: null`: removed or board deleted). */
   accessChanged: { boardId: string; role: Role | null };
+  boardRenamed: { boardId: string; name: string };
 }
 
 // ---------- Typed maps for Socket.IO generics ----------

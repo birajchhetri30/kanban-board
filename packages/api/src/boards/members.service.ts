@@ -41,6 +41,11 @@ export class MembersService {
     return rows.map(toMember);
   }
 
+  /** The ids of everyone on the board, the owner included. */
+  async userIds(boardId: string): Promise<string[]> {
+    return this.db('board_members').where({ board_id: boardId }).pluck('user_id');
+  }
+
   /** Adds an existing account to the board by email. */
   async add(boardId: string, email: string, role: 'editor' | 'viewer'): Promise<Member> {
     const user = await this.users.findByEmail(email);

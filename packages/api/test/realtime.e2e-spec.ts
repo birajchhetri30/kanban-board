@@ -427,6 +427,37 @@ describe('Real-time gateway (e2e)', () => {
       expect(presence.map((u) => u.name)).toEqual(['Editor', 'Owner']);
     });
 
+    it('tells every member once when the board is renamed, viewing it or not', async () => {
+      const viewing = record(await joined(viewer));
+      const onTheList = record(await connect(ctx, editor.accessToken));
+      const outside = record(await connect(ctx, outsider.accessToken));
+      await ctx
+        .http()
+        .patch(`/boards/${board.id}`)
+        .set(owner.auth)
+        .send({ name: '  New name ' })
+        .expect(200);
+      await settle();
+
+      const renamed = [{ boardId: board.id, name: 'New name' }];
+      expect(viewing.of('boardRenamed')).toEqual(renamed);
+      expect(onTheList.of('boardRenamed')).toEqual(renamed);
+      expect(outside.of('boardRenamed')).toEqual([]);
+    });
+
+    it('tells members who are not viewing a deleted board too, each once', async () => {
+      const viewing = record(await joined(viewer));
+      const onTheList = record(await connect(ctx, editor.accessToken));
+      const outside = record(await connect(ctx, outsider.accessToken));
+      await ctx.http().delete(`/boards/${board.id}`).set(owner.auth).expect(204);
+      await settle();
+
+      const gone = [{ boardId: board.id, role: null }];
+      expect(viewing.of('accessChanged')).toEqual(gone);
+      expect(onTheList.of('accessChanged')).toEqual(gone);
+      expect(outside.of('accessChanged')).toEqual([]);
+    });
+
     it('tells viewers when the board is deleted and stops sending them updates', async () => {
       const viewerSocket = await joined(viewer);
       const log = record(viewerSocket);

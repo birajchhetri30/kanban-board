@@ -58,12 +58,34 @@ export class BoardEvents {
     }
   }
 
-  /** The board is gone: tell everyone viewing it and empty its room. */
-  boardDeleted(boardId: string): void {
+  /** Tells every member the new name, on the board itself or anywhere else in the app. */
+  boardRenamed(boardId: string, name: string, memberIds: string[]): void {
+    if (!this.server) return;
+    this.server
+      .to(this.memberRooms(boardId, memberIds))
+      .emit('boardRenamed', { boardId, name });
+  }
+
+  /**
+   * The board is gone: tell every member (those viewing it leave, open board lists drop
+   * it) and empty its room. `memberIds` must be read before the delete, which removes
+   * the memberships too.
+   */
+  boardDeleted(boardId: string, memberIds: string[]): void {
     if (!this.server) return;
     const room = boardRoom(boardId);
-    this.server.to(room).emit('accessChanged', { boardId, role: null });
+    this.server
+      .to(this.memberRooms(boardId, memberIds))
+      .emit('accessChanged', { boardId, role: null });
     this.server.in(room).socketsLeave(room);
+  }
+
+  /**
+   * Each member's personal room plus the board's room. A socket in several of them gets
+   * the event once. The list is never empty: Socket.IO would then send to everyone.
+   */
+  private memberRooms(boardId: string, memberIds: string[]): string[] {
+    return [boardRoom(boardId), ...memberIds.map(userRoom)];
   }
 }
 
