@@ -133,10 +133,12 @@ type Role = 'owner' | 'editor' | 'viewer';
 
 - `by` says who made the change. The client uses it for conflict notices and for
   messages like "deleted by Bob".
-- `accessChanged` with a role means the user's role changed, and the UI switches to or
-  from read-only. With `null`, the user was removed or the board was deleted: the server
+- `accessChanged` with a role means the user was added to the board or their role changed:
+  an open board switches to or from read-only. With `null`, the user was removed or the board was deleted: the server
   has already taken their sockets out of the room, and the client goes back to the board
-  list.
+  list. In every case an open board list loads itself again over REST. One limit: a board
+  deletion is announced only to people viewing that board, so other members' open lists
+  show it on their next load.
 - Card changes made through the **REST API** go through the same service and are
   broadcast in the same way (to the whole room, since there's no sending socket).
 

@@ -76,11 +76,14 @@ export class BoardsController {
 
   @Post(':boardId/members')
   @Roles('owner')
-  addMember(
+  async addMember(
     @Param('boardId') boardId: string,
     @Body() dto: AddMemberDto,
   ): Promise<Member> {
-    return this.members.add(boardId, dto.email, dto.role);
+    const member = await this.members.add(boardId, dto.email, dto.role);
+    // The board appears in their open board list straight away.
+    await this.events.accessChanged(member.user.id, boardId, member.role);
+    return member;
   }
 
   @Patch(':boardId/members/:userId')

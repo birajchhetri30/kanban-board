@@ -34,7 +34,8 @@ Two things make this harder than a normal REST app:
 - **Non-members get `404`, members without the right role get `403`.** Outsiders can't
   tell whether a board exists.
 - **Users are told right away.** A role change sends `accessChanged { role }` to that
-  user's sockets, so their UI switches to or from read-only. A removal sends
+  user's sockets, so their UI switches to or from read-only. Being added sends the same
+  event, so the board appears in their open board list. A removal sends
   `accessChanged { role: null }` and takes their sockets out of the board's room, so they
   stop receiving updates immediately.
 

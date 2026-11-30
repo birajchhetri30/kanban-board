@@ -170,3 +170,8 @@ learned.
   so REST responses and the socket broadcasts all include it. Each card shows its
   creator's initials in the top-right corner, and the demo seed now splits its cards
   between Alice and Bob so more than one face appears.
+- **After M6 (live board list).** Trying the demo with two people showed that a board
+  someone was just added to appeared in their list only after a refresh: adding a member
+  sent no event, and the board list didn't listen for any. Adding a member now sends
+  `accessChanged` to that user's personal room, as role changes and removals already did,
+  and an open board list loads itself again on it. Covered by an API and a frontend test.

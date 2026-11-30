@@ -1,17 +1,31 @@
 import { LIMITS } from '@kanban/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
 import { BoardListSkeleton } from '../components/Skeleton';
 import { toneClass } from '../components/tone';
+import { useSocket } from '../socket/SocketContext';
 
 export function BoardsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { socket } = useSocket();
   const boards = useQuery({ queryKey: queryKeys.boards, queryFn: api.listBoards });
   const [name, setName] = useState('');
+
+  // Added to a board, removed from one or given another role: load the list again.
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.boards });
+    };
+    socket.on('accessChanged', refresh);
+    return () => {
+      socket.off('accessChanged', refresh);
+    };
+  }, [socket, queryClient]);
 
   const create = useMutation({
     mutationFn: (boardName: string) => api.createBoard(boardName),
