@@ -351,6 +351,19 @@ describe('Real-time gateway (e2e)', () => {
   });
 
   describe('9 and 10. role changes and removal while connected', () => {
+    it('a user who is added to a board is told; nobody else is', async () => {
+      const addedSocket = await connect(ctx, outsider.accessToken);
+      const editorLog = record(await joined(editor));
+      const notice = next(addedSocket, 'accessChanged');
+      await addMember(ctx, owner, board.id, outsider, 'editor');
+
+      expect(await notice).toEqual({ boardId: board.id, role: 'editor' });
+      await settle();
+      expect(editorLog.of('accessChanged')).toEqual([]);
+      // They can open it right away, on the same connection.
+      await sendOk(addedSocket, 'joinBoard', { boardId: board.id });
+    });
+
     it('a removed member is told, leaves the room and stops receiving updates', async () => {
       const editorSocket = await joined(editor);
       const log = record(editorSocket);

@@ -65,7 +65,7 @@ export interface ServerPayloads {
   cardUpdated: { card: Card; by: UserRef };
   cardDeleted: { cardId: string; columnId: string; by: UserRef };
   presence: { boardId: string; users: UserRef[] };
-  /** Role changed (`role` set) or access lost (`role: null`: removed or board deleted). */
+  /** Added or role changed (`role` set), or access lost (`role: null`: removed or board deleted). */
   accessChanged: { boardId: string; role: Role | null };
 }
 

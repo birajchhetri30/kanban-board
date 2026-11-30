@@ -46,7 +46,7 @@ export class BoardEvents {
   }
 
   /**
-   * Tells one user their role changed. With `role: null` (removed from the board) their
+   * Tells one user they were added or their role changed. With `role: null` (removed from the board) their
    * sockets are also taken out of the board's room, so they stop receiving its updates.
    */
   async accessChanged(userId: string, boardId: string, role: Role | null): Promise<void> {
