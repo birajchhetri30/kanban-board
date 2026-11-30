@@ -15,6 +15,7 @@ import {
   findCard,
   moveCard,
   removeCard,
+  setName,
   setRole,
   updateCard,
 } from './boardCache';
@@ -204,12 +205,17 @@ export function useBoardSync(
       }
     };
 
+    const onRenamed = ({ boardId: id, name }: ServerPayloads['boardRenamed']) => {
+      if (id === boardId) applyRemote((b) => setName(b, name));
+    };
+
     socket.on('cardCreated', onCreated);
     socket.on('cardMoved', onMoved);
     socket.on('cardUpdated', onUpdated);
     socket.on('cardDeleted', onDeleted);
     socket.on('presence', onPresence);
     socket.on('accessChanged', onAccessChanged);
+    socket.on('boardRenamed', onRenamed);
     return () => {
       socket.off('cardCreated', onCreated);
       socket.off('cardMoved', onMoved);
@@ -217,6 +223,7 @@ export function useBoardSync(
       socket.off('cardDeleted', onDeleted);
       socket.off('presence', onPresence);
       socket.off('accessChanged', onAccessChanged);
+      socket.off('boardRenamed', onRenamed);
       for (const timer of timers) clearTimeout(timer);
     };
   }, [socket, boardId, getBoard, setBoard, queryClient, key, reload]);

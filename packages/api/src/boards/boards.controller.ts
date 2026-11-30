@@ -51,21 +51,26 @@ export class BoardsController {
 
   @Patch(':boardId')
   @Roles('owner')
-  rename(
+  async rename(
     @Param('boardId') boardId: string,
     @Body() dto: BoardNameDto,
     @BoardRole() role: Role,
   ): Promise<BoardSummary> {
-    return this.boards.rename(boardId, dto.name, role);
+    const board = await this.boards.rename(boardId, dto.name, role);
+    // Open boards and board lists show the new name straight away.
+    this.events.boardRenamed(boardId, board.name, await this.members.userIds(boardId));
+    return board;
   }
 
   @Delete(':boardId')
   @Roles('owner')
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@Param('boardId') boardId: string): Promise<void> {
+    // Read first: the memberships are deleted together with the board.
+    const memberIds = await this.members.userIds(boardId);
     await this.boards.remove(boardId);
-    // Everyone viewing it is told and taken out of its room.
-    this.events.boardDeleted(boardId);
+    // Every member is told, and everyone viewing it is taken out of its room.
+    this.events.boardDeleted(boardId, memberIds);
   }
 
   @Get(':boardId/members')

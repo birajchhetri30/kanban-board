@@ -11,13 +11,14 @@ import {
 } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ApiRequestError, errorMessage } from '../api/client';
 import { api, queryKeys } from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
 import { BoardColumn } from '../boards/BoardColumn';
-import { findCard } from '../boards/boardCache';
+import { findCard, setName } from '../boards/boardCache';
+import { BoardSettingsDialog } from '../boards/BoardSettingsDialog';
 import { CardDialog } from '../boards/CardDialog';
 import { dropTarget } from '../boards/dropTarget';
 import { MembersPanel } from '../boards/MembersPanel';
@@ -37,6 +38,8 @@ export function BoardPage() {
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [showMembers, setShowMembers] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const deletingRef = useRef(false);
   const [filter, setFilter] = useState('');
 
   const query = useQuery({
@@ -51,6 +54,8 @@ export function BoardPage() {
 
   const onAccessLost = useCallback(
     (message: string) => {
+      // The server tells us about our own delete too; deleteBoard below handles that.
+      if (deletingRef.current) return;
       notify(message, 'error');
       void queryClient.invalidateQueries({ queryKey: queryKeys.boards });
       navigate('/boards', { replace: true });
@@ -95,6 +100,26 @@ export function BoardPage() {
   const canEdit = EDIT_ROLES.includes(board.role);
   const draggingCard = draggingId ? findCard(board, draggingId) : undefined;
   const progress = boardProgress(board);
+
+  const renameBoard = async (name: string) => {
+    const renamed = await api.renameBoard(boardId, name);
+    queryClient.setQueryData<BoardDetail>(queryKeys.board(boardId), (b) =>
+      b ? setName(b, renamed.name) : b,
+    );
+    void queryClient.invalidateQueries({ queryKey: queryKeys.boards });
+  };
+  const deleteBoard = async () => {
+    deletingRef.current = true;
+    try {
+      await api.deleteBoard(boardId);
+    } catch (error) {
+      deletingRef.current = false;
+      throw error;
+    }
+    notify(`“${board.name}” was deleted`);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.boards });
+    navigate('/boards', { replace: true });
+  };
 
   const onDragStart = ({ active }: DragStartEvent) => setDraggingId(String(active.id));
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -142,6 +167,16 @@ export function BoardPage() {
               />
             )}
           </div>
+          {board.role === 'owner' && (
+            <button
+              type="button"
+              className="button-ghost"
+              onClick={() => setShowSettings(true)}
+            >
+              <Icon name="sliders" />
+              Settings
+            </button>
+          )}
         </div>
       </div>
 
@@ -208,6 +243,15 @@ export function BoardPage() {
         </DragOverlay>
       </DndContext>
 
+      {showSettings && (
+        <BoardSettingsDialog
+          name={board.name}
+          cardCount={progress.total}
+          onRename={renameBoard}
+          onDelete={deleteBoard}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
       {openCard && (
         <CardDialog
           key={openCard.id}

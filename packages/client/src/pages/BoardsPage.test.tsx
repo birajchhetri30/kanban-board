@@ -47,6 +47,17 @@ describe('BoardsPage', () => {
     expect(await screen.findByText(/No boards yet/)).toBeInTheDocument();
   });
 
+  it('updates when a board is renamed', async () => {
+    let boards = [summary('b1', 'Sprint 1', 'viewer')];
+    mockApi({ 'GET /boards': () => boards });
+    const { socket } = renderApp('/boards');
+    await screen.findByRole('link', { name: /Sprint 1/ });
+
+    boards = [summary('b1', 'Sprint 2', 'viewer')];
+    act(() => socket.serverEmit('boardRenamed', { boardId: 'b1', name: 'Sprint 2' }));
+    expect(await screen.findByRole('link', { name: /Sprint 2/ })).toBeInTheDocument();
+  });
+
   it('shows an empty state', async () => {
     mockApi({ 'GET /boards': [] });
     renderApp('/boards');

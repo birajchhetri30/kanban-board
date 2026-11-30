@@ -85,6 +85,10 @@ export function removeCard(board: BoardDetail, cardId: string): BoardDetail {
   };
 }
 
+export function setName(board: BoardDetail, name: string): BoardDetail {
+  return { ...board, name };
+}
+
 export function setRole(board: BoardDetail, role: Role): BoardDetail {
   return { ...board, role };
 }

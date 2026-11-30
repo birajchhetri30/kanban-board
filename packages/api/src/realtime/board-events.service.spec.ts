@@ -6,9 +6,14 @@ import type { BoardServer } from './types.js';
 function fakeServer(
   socketsInRoom: { data: { user: { id: string; name: string } } }[] = [],
 ) {
-  const sent: { room: string; except?: string; event: string; payload: unknown }[] = [];
+  const sent: {
+    room: string | string[];
+    except?: string;
+    event: string;
+    payload: unknown;
+  }[] = [];
   const left: { from: string; room: string }[] = [];
-  const operator = (room: string, except?: string) => ({
+  const operator = (room: string | string[], except?: string) => ({
     except: (id: string) => operator(room, id),
     emit: (event: string, payload: unknown) => {
       sent.push({ room, except, event, payload });
@@ -16,7 +21,7 @@ function fakeServer(
     },
   });
   const server = {
-    to: (room: string) => operator(room),
+    to: (room: string | string[]) => operator(room),
     in: (room: string) => ({
       fetchSockets: async () => socketsInRoom,
       socketsLeave: (target: string) => left.push({ from: room, room: target }),
@@ -32,7 +37,8 @@ describe('BoardEvents', () => {
   it('does nothing before the gateway attaches the server', async () => {
     const events = new BoardEvents();
     expect(() => events.toBoard('b1', 'cardDeleted', {} as never)).not.toThrow();
-    expect(() => events.boardDeleted('b1')).not.toThrow();
+    expect(() => events.boardDeleted('b1', ['u1'])).not.toThrow();
+    expect(() => events.boardRenamed('b1', 'New', ['u1'])).not.toThrow();
     await expect(events.presence('b1')).resolves.toEqual([]);
     await expect(events.accessChanged('u1', 'b1', null)).resolves.toBeUndefined();
   });
@@ -89,14 +95,29 @@ describe('BoardEvents', () => {
     expect(sent.at(-1)).toMatchObject({ event: 'presence' }); // the others see them go
   });
 
-  it('boardDeleted: tells the room and empties it', () => {
+  it('boardRenamed: tells every member and everyone viewing the board', () => {
+    const { server, sent } = fakeServer();
+    const events = new BoardEvents();
+    events.attach(server);
+    events.boardRenamed('b1', 'New name', ['u1', 'u2']);
+    expect(sent).toEqual([
+      expect.objectContaining({
+        room: ['board:b1', 'user:u1', 'user:u2'],
+        event: 'boardRenamed',
+        payload: { boardId: 'b1', name: 'New name' },
+      }),
+    ]);
+  });
+
+  it('boardDeleted: tells every member and empties the room', () => {
     const { server, sent, left } = fakeServer();
     const events = new BoardEvents();
     events.attach(server);
-    events.boardDeleted('b1');
+    events.boardDeleted('b1', ['u1', 'u2']);
     expect(sent).toEqual([
       expect.objectContaining({
-        room: 'board:b1',
+        room: ['board:b1', 'user:u1', 'user:u2'],
+        event: 'accessChanged',
         payload: { boardId: 'b1', role: null },
       }),
     ]);

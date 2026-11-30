@@ -175,3 +175,9 @@ learned.
   sent no event, and the board list didn't listen for any. Adding a member now sends
   `accessChanged` to that user's personal room, as role changes and removals already did,
   and an open board list loads itself again on it. Covered by an API and a frontend test.
+- **After M6 (rename and delete a board).** The API could already rename and delete a
+  board, but the UI had no way to do either. The owner now has a Settings dialog on the
+  board for both, with a confirmation before deleting. A delete used to be announced only
+  in the board's room, so a member looking at their board list kept seeing it: it now
+  goes to every member's personal room. A new `boardRenamed` event does the same for the
+  name. Covered by unit, API and frontend tests.
