@@ -37,7 +37,8 @@ Two things make this harder than a normal REST app:
   user's sockets, so their UI switches to or from read-only. Being added sends the same
   event, so the board appears in their open board list. A removal sends
   `accessChanged { role: null }` and takes their sockets out of the board's room, so they
-  stop receiving updates immediately.
+  stop receiving updates immediately. Deleting a board sends that to every member, whether
+  they're viewing it or not, and renaming one sends them `boardRenamed`.
 
 ## Alternatives considered
 

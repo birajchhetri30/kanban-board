@@ -39,18 +39,18 @@ the suite and tables are emptied between tests, so tests never depend on each ot
 
 ## 3. Other functionality
 
-| Area           | What is tested                                                                                                                                                                     |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth           | Register (validation, duplicate email `409`, password stored hashed), log in (wrong password `401`, same message for unknown email), protected routes reject missing or bad tokens |
-| Boards         | Create makes the owner membership and three columns in one transaction. List shows only my boards. Rename and delete are owner-only. Delete cascades                               |
-| Cards (REST)   | Create, update, move, delete with validation and position renumbering                                                                                                              |
-| Position logic | Unit tests for moves within a column, between columns, to the start, to the end, out of range, into an empty column                                                                |
-| Members        | Add by email (unknown `404`, duplicate `409`), change role, remove. The owner can't be demoted or removed                                                                          |
-| Permissions    | One e2e test per cell of the permission matrix in [requirements.md §3](requirements.md#3-roles-and-permissions), written as a table-driven test                                    |
-| Logging        | Every log line parses as JSON. Request and event logs contain a `correlationId`. Passwords and tokens are never logged                                                             |
-| Health         | `200` with the database up. `503` when the database check fails (mocked)                                                                                                           |
-| Metrics        | `/metrics` exposes the latency histogram and the error counter, and they change after requests                                                                                     |
-| Frontend       | Login and register forms (validation, error display), board list, board page rendering, drag-and-drop calling `moveCard`, read-only mode for viewers, members panel for owners     |
+| Area           | What is tested                                                                                                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Auth           | Register (validation, duplicate email `409`, password stored hashed), log in (wrong password `401`, same message for unknown email), protected routes reject missing or bad tokens                                 |
+| Boards         | Create makes the owner membership and three columns in one transaction. List shows only my boards. Rename and delete are owner-only, and every member is told (viewing the board or not). Delete cascades          |
+| Cards (REST)   | Create, update, move, delete with validation and position renumbering                                                                                                                                              |
+| Position logic | Unit tests for moves within a column, between columns, to the start, to the end, out of range, into an empty column                                                                                                |
+| Members        | Add by email (unknown `404`, duplicate `409`), change role, remove. The owner can't be demoted or removed                                                                                                          |
+| Permissions    | One e2e test per cell of the permission matrix in [requirements.md §3](requirements.md#3-roles-and-permissions), written as a table-driven test                                                                    |
+| Logging        | Every log line parses as JSON. Request and event logs contain a `correlationId`. Passwords and tokens are never logged                                                                                             |
+| Health         | `200` with the database up. `503` when the database check fails (mocked)                                                                                                                                           |
+| Metrics        | `/metrics` exposes the latency histogram and the error counter, and they change after requests                                                                                                                     |
+| Frontend       | Login and register forms (validation, error display), board list, board page rendering, drag-and-drop calling `moveCard`, read-only mode for viewers, members panel and board settings (rename, delete) for owners |
 
 ## 4. Browser end-to-end tests (Playwright)
 

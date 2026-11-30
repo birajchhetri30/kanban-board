@@ -10,8 +10,8 @@ This is the capstone project for a fullstack course. Features matter less than
 
 > **Status:** ✅ M0 foundations (monorepo, tooling, local Postgres, ADRs, diagrams) and
 > ✅ M0.5 design (requirements, data model, real-time protocol, testing strategy, plan).
-> ✅ All milestones done (M0–M6). 176 API tests (99.8% lines), 65 client tests (97.8%),
-> 2 browser tests on the Docker stack, and a load test: broadcast p95 **14 ms** with 50
+> ✅ All milestones done (M0–M6). 182 API tests (99.8% lines), 82 client tests (98.3%),
+> 3 browser tests on the Docker stack, and a load test: broadcast p95 **14 ms** with 50
 > clients on a board (target 250 ms). See [measured results](docs/testing-strategy.md#results-2026-11-18-one-api-container-docker-desktop-on-a-windows-laptop).
 
 ## What this project demonstrates
